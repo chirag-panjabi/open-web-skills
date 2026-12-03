@@ -430,10 +430,12 @@ def run_build(root: Path, check_only: bool = False, max_root_lines: int = MAX_RO
         check_markdown_links(md_file, shared_dir, errors)
         check_banned_patterns(md_file, check_shell_amp=True, check_hardcoded_paths=True, errors=errors)
 
-    readme_md = root / "README.md"
-    if readme_md.is_file():
-        check_markdown_links(readme_md, root, errors)
-        check_banned_patterns(readme_md, check_shell_amp=True, check_hardcoded_paths=False, errors=errors)
+    for doc_name in ("README.md", "brainstorming-report.md", "web-research-skills.md"):
+        doc_md = root / doc_name
+        if doc_md.is_file():
+            check_markdown_links(doc_md, root, errors)
+            if doc_name == "README.md":
+                check_banned_patterns(doc_md, check_shell_amp=True, check_hardcoded_paths=False, errors=errors)
 
     engine_dir = root / "engine"
     if engine_dir.is_dir():
