@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "x.com",
+  "aliases": ["www.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com", "adhx.com", "www.adhx.com"],
+  "kind": "x-post",
+  "tier": 0,
+  "prefer": ["api"],
+  "llmsTxt": null,
+  "endpoints": [
+    {
+      "name": "adhx-tweet-json",
+      "pathPattern": "^/([A-Za-z0-9_]+)/status/(\\d+)(?:/.*)?$",
+      "urlTemplate": "https://adhx.com/api/share/tweet/{1}/{2}",
+      "format": "json"
+    }
+  ],
+  "selectors": {
+    "include": ["article"],
+    "exclude": ["nav", "aside"]
+  },
+  "headers": {},
+  "notes": "Use adhx.com/api/share/tweet/{user}/{id} for keyless structured post JSON instead of scraping dynamic X DOM.",
+  "compliance": "Read-only lookup; never automate posting/liking or bypass login walls."
+}

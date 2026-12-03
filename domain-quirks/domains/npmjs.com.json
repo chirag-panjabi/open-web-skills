@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "npmjs.com",
+  "aliases": ["www.npmjs.com"],
+  "kind": "package-registry",
+  "tier": 0,
+  "prefer": ["api", "selector"],
+  "llmsTxt": null,
+  "endpoints": [
+    {
+      "name": "npm-registry-package",
+      "pathPattern": "^/package/((?:@[^/?#]+/)?[^/?#]+)(?:/[^?#]*)?$",
+      "urlTemplate": "https://registry.npmjs.org/{1}",
+      "format": "json"
+    }
+  ],
+  "selectors": {
+    "include": ["#readme", "article"],
+    "exclude": ["header", "footer", "aside"]
+  },
+  "headers": {},
+  "notes": "Query registry.npmjs.org/{pkg} for exact published versions, dist-tags, repository URL, and dependencies.",
+  "compliance": "Public npm registry read API."
+}

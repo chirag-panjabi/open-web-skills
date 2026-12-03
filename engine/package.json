@@ -1,0 +1,19 @@
+{
+  "name": "open-web-skills-engine",
+  "version": "0.1.0",
+  "description": "Optional zero-dependency TypeScript/Node.js diagnostic and preflight engine (web-doctor & web-kit) for open-web-skills.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "bin": {
+    "web-doctor": "./bin/web-doctor.mjs",
+    "web-kit": "./bin/web-kit.mjs"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/engine.test.ts",
+    "doctor": "node ./bin/web-doctor.mjs",
+    "kit": "node ./bin/web-kit.mjs"
+  }
+}

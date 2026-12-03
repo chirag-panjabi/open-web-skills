@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "news.ycombinator.com",
+  "aliases": [],
+  "kind": "hackernews-item",
+  "tier": 0,
+  "prefer": ["api", "rss", "selector"],
+  "llmsTxt": null,
+  "endpoints": [
+    {
+      "name": "algolia-item",
+      "pathPattern": "^/item\\?id=(\\d+)",
+      "urlTemplate": "https://hn.algolia.com/api/v1/items/{1}",
+      "format": "json"
+    },
+    {
+      "name": "frontpage-rss",
+      "pathPattern": "^/(?:news|front)?$",
+      "urlTemplate": "https://news.ycombinator.com/rss",
+      "format": "rss"
+    }
+  ],
+  "selectors": {
+    "include": [".fatitem", ".comment-tree"],
+    "exclude": [".pagetop", ".yclinks"]
+  },
+  "headers": {},
+  "notes": "Use hn.algolia.com/api/v1/items/{id} and /api/v1/search?query=... instead of scraping HN HTML.",
+  "compliance": "Public Algolia HN Search API; avoid rapid automated HTML scraping."
+}

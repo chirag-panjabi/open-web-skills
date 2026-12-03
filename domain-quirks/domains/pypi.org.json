@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "pypi.org",
+  "aliases": ["www.pypi.org"],
+  "kind": "package-registry",
+  "tier": 0,
+  "prefer": ["api", "selector"],
+  "llmsTxt": null,
+  "endpoints": [
+    {
+      "name": "pypi-project-json",
+      "pathPattern": "^/project/([^/?#]+)(?:/([^/?#]+))?/?$",
+      "urlTemplate": "https://pypi.org/pypi/{1}/json",
+      "format": "json"
+    }
+  ],
+  "selectors": {
+    "include": ["#description", ".project-description"],
+    "exclude": ["header", "footer", ".sidebar-section"]
+  },
+  "headers": {},
+  "notes": "Use pypi.org/pypi/{pkg}/json for exact versions, requires_python, license, and project URLs.",
+  "compliance": "Public PyPI JSON API."
+}

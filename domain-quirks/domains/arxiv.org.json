@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "arxiv.org",
+  "aliases": ["www.arxiv.org"],
+  "kind": "arxiv-paper",
+  "tier": 0,
+  "prefer": ["api", "md-mirror", "selector"],
+  "llmsTxt": null,
+  "endpoints": [
+    {
+      "name": "arxiv-atom-api",
+      "pathPattern": "^/(?:abs|pdf|html)/([0-9]{4}\\.[0-9]{4,5})(?:v\\d+)?(?:\\.pdf)?$",
+      "urlTemplate": "https://export.arxiv.org/api/query?id_list={1}",
+      "format": "xml"
+    },
+    {
+      "name": "hf-markdown-mirror",
+      "pathPattern": "^/(?:abs|pdf|html)/([0-9]{4}\\.[0-9]{4,5})(?:v\\d+)?(?:\\.pdf)?$",
+      "urlTemplate": "https://huggingface.co/papers/{1}.md",
+      "format": "markdown"
+    }
+  ],
+  "selectors": {
+    "include": ["#abs", ".ltx_document"],
+    "exclude": [".subheader", ".slider-wrapper", "#footer"]
+  },
+  "headers": {},
+  "notes": "Prefer export.arxiv.org Atom API for authoritative metadata and huggingface.co/papers/{id}.md for clean full-paper markdown.",
+  "compliance": "Respect arXiv API rate guidance (<=1 request per 3 seconds for bulk queries)."
+}

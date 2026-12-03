@@ -1,0 +1,385 @@
+{
+  "suite": "tier0-and-protocols",
+  "version": "1.0.0",
+  "target_metric": "H1: >=80% Tier-0 viability with 0 paid keys; H3: 0 unretrieved URLs in writer output",
+  "cases": [
+    {
+      "id": "t0-01-github-api-first",
+      "skill": "web-access",
+      "kind": "tier0-probe",
+      "input": "https://github.com/vercel/next.js",
+      "expected_kind": "github-repo",
+      "expected_endpoint_substring": "api.github.com/repos/vercel/next.js",
+      "required_skill_tokens": ["api.github.com/repos/", "Layer 1"]
+    },
+    {
+      "id": "t0-02-hf-paper-md",
+      "skill": "web-access",
+      "kind": "tier0-probe",
+      "input": "https://huggingface.co/papers/2405.12345",
+      "expected_kind": "huggingface-paper",
+      "expected_endpoint_substring": "huggingface.co/papers/2405.12345.md",
+      "required_skill_tokens": ["huggingface.co/papers/", ".md"]
+    },
+    {
+      "id": "t0-03-arxiv-api-and-hf",
+      "skill": "web-access",
+      "kind": "tier0-probe",
+      "input": "https://arxiv.org/abs/2401.12345",
+      "expected_kind": "arxiv-paper",
+      "expected_endpoint_substring": "export.arxiv.org/api/query",
+      "required_skill_tokens": ["export.arxiv.org/api/query", "huggingface.co/papers/"]
+    },
+    {
+      "id": "t0-04-llms-txt-probe",
+      "skill": "web-access",
+      "kind": "tier0-probe",
+      "input": "https://docs.example.com/reference",
+      "expected_kind": "generic-web",
+      "expected_endpoint_substring": "https://docs.example.com/llms.txt",
+      "required_skill_tokens": ["/llms.txt", "/openapi.json", "application/ld+json"]
+    },
+    {
+      "id": "t0-05-spa-heuristics",
+      "skill": "web-access",
+      "kind": "protocol-contract",
+      "origin": "web-research-workflow/test-cases.json:tool-selection",
+      "required_skill_tokens": ["< 500", "__NEXT_DATA__", "data-reactroot", "ng-app", "<noscript>"]
+    },
+    {
+      "id": "t0-06-domain-diversity-cap",
+      "skill": "web-access",
+      "kind": "protocol-contract",
+      "origin": "web-search-plus",
+      "required_skill_tokens": ["maximum 2 URLs per domain", "1–3 URLs"]
+    },
+    {
+      "id": "t0-07-context7-docs-cap",
+      "skill": "web-access",
+      "kind": "protocol-contract",
+      "origin": "documentation-lookup/perplexity",
+      "required_skill_tokens": ["Context7", "max 3 calls"]
+    },
+    {
+      "id": "t0-08-trap-demographic",
+      "skill": "web-deep-research",
+      "kind": "query-trap",
+      "origin": "last30days",
+      "input": "gift for 42 year old man",
+      "expected_trap": "demographic-shopping",
+      "required_skill_tokens": ["Demographic / Age-Relationship Traps"]
+    },
+    {
+      "id": "t0-09-trap-numeric-preservation",
+      "skill": "web-deep-research",
+      "kind": "query-trap",
+      "origin": "last30days",
+      "input": "GPT-4 HTTP 429 retry behavior",
+      "expected_trap": null,
+      "required_skill_tokens": ["Numeric Keyword Traps", "GPT-4"]
+    },
+    {
+      "id": "t0-10-trap-tutorial",
+      "skill": "web-deep-research",
+      "kind": "query-trap",
+      "origin": "last30days",
+      "input": "how to use Docker",
+      "expected_trap": "literal-tutorial",
+      "required_skill_tokens": ["Overly-Literal Tutorial Phrasing"]
+    },
+    {
+      "id": "t0-11-trap-single-noun",
+      "skill": "web-deep-research",
+      "kind": "query-trap",
+      "origin": "last30days",
+      "input": "headphones",
+      "expected_trap": "generic-single-noun",
+      "required_skill_tokens": ["Generic Single-Noun Queries"]
+    },
+    {
+      "id": "t0-12-trap-non-latin",
+      "skill": "web-deep-research",
+      "kind": "query-trap",
+      "origin": "last30days",
+      "input": "東京 おすすめ ラーメン",
+      "expected_trap": "non-latin-script",
+      "required_skill_tokens": ["Non-English / Mixed-Script"]
+    },
+    {
+      "id": "t0-13-symmetry-and-contextual-sweep",
+      "skill": "web-deep-research",
+      "kind": "protocol-contract",
+      "origin": "deep-web-research",
+      "required_skill_tokens": ["Symmetrical Baseline", "Contextual Sweep", "8–12"]
+    },
+    {
+      "id": "t0-14-delegate-52-round-trip",
+      "skill": "web-deep-research",
+      "kind": "protocol-contract",
+      "origin": "academic-pipeline",
+      "required_skill_tokens": ["DELEGATE-52", "subagents must never spawn subagents"]
+    },
+    {
+      "id": "t0-15-non-searching-writer-pass",
+      "skill": "web-deep-research",
+      "kind": "writer-audit",
+      "origin": "tavily-research",
+      "retrieved_urls": ["https://docs.example.com/pricing", "https://status.example.com/2026"],
+      "report_markdown": "## Usage pricing exceeds flat seats past 50 users\nPro costs **$20/seat** ([Pricing](https://docs.example.com/pricing)).\n",
+      "expect_valid": true
+    },
+    {
+      "id": "t0-16-non-searching-writer-unretrieved-url",
+      "skill": "web-deep-research",
+      "kind": "writer-audit",
+      "origin": "tavily-research",
+      "retrieved_urls": ["https://docs.example.com/pricing"],
+      "report_markdown": "## Revenue estimate\nCompetitor hit **$50M ARR** ([MemoryGuess](https://hallucinated.example.com/arr)).\n",
+      "expect_valid": false
+    },
+    {
+      "id": "t0-17-four-type-claim-labels",
+      "skill": "web-deep-research",
+      "kind": "protocol-contract",
+      "origin": "research-ops",
+      "required_skill_tokens": ["sourced fact", "user-provided", "inference", "recommendation"]
+    },
+    {
+      "id": "t0-18-no-blended-conflict-averaging",
+      "skill": "web-deep-research",
+      "kind": "protocol-contract",
+      "origin": "tavily-entity/competitor-profiling",
+      "required_skill_tokens": ["Never average conflicting numbers", "Contradictions"]
+    },
+    {
+      "id": "t0-19-source-status-10-states",
+      "skill": "web-access",
+      "kind": "protocol-contract",
+      "origin": "last30days",
+      "required_skill_tokens": ["no-results", "rate-limited", "auth-failed", "payment-required", "schema-drift"]
+    },
+    {
+      "id": "t0-20-logo-wall-and-date-provenance",
+      "skill": "web-deep-research",
+      "kind": "protocol-contract",
+      "origin": "competitor-profiling/evals/evals.json:case-6",
+      "required_skill_tokens": ["7-Mode AI Research Failure Checklist", "publication or retrieval dates", "what I HAVEN'T explored"]
+    },
+    {
+      "id": "t0-21-github-issue-endpoint",
+      "skill": "web-access",
+      "kind": "tier0-probe",
+      "input": "https://github.com/nodejs/node/issues/55000",
+      "expected_kind": "github-repo",
+      "expected_endpoint_substring": "api.github.com/repos/nodejs/node/issues/55000",
+      "required_skill_tokens": ["api.github.com/repos/"]
+    },
+    {
+      "id": "t0-22-non-searching-writer-uncited-quant",
+      "skill": "web-deep-research",
+      "kind": "writer-audit",
+      "origin": "tavily-research",
+      "check_uncited_claims": true,
+      "retrieved_urls": ["https://docs.example.com/pricing"],
+      "report_markdown": "## Findings\nRevenue jumped 65% in Q1 without any retrieved link.\n",
+      "expect_valid": false
+    },
+    {
+      "id": "t0-23-scrape-sitemap-tier0-probe",
+      "skill": "web-scrape-extract",
+      "kind": "tier0-probe",
+      "origin": "web-scrape-extract/sitemap",
+      "input": "https://shop.example.com/catalog",
+      "expected_kind": "generic-web",
+      "expected_endpoint_substring": "https://shop.example.com/sitemap.xml",
+      "required_skill_tokens": ["/sitemap.xml", "application/ld+json", "Strategy E"]
+    },
+    {
+      "id": "t0-24-scrape-strategy-ladder-and-har",
+      "skill": "web-scrape-extract",
+      "kind": "protocol-contract",
+      "origin": "web-scraper/agent-browser/browser-harness",
+      "required_skill_tokens": ["HAR-to-API", "derive-client", "@eN", "click_at_xy", "request hijacking", "getByRole"]
+    },
+    {
+      "id": "t0-25-scrape-10-typed-schemas",
+      "skill": "web-scrape-extract",
+      "kind": "protocol-contract",
+      "origin": "web-scraper",
+      "required_skill_tokens": ["table", "product", "pricing", "jobs", "events", "faq", "Removed N duplicate rows"]
+    },
+    {
+      "id": "t0-26-scrape-pagination-and-bulk-gates",
+      "skill": "web-scrape-extract",
+      "kind": "protocol-contract",
+      "origin": "skyvern/firecrawl-crawl",
+      "required_skill_tokens": ["2 consecutive scrolls", "duplicate first", ">20 pages", ">25"]
+    },
+    {
+      "id": "t0-27-scrape-confidence-and-auto-escalation",
+      "skill": "web-scrape-extract",
+      "kind": "protocol-contract",
+      "origin": "web-scraper/last30days",
+      "required_skill_tokens": ["HIGH", "MEDIUM", "LOW", "< 50%", "schema-drift", "rate-limited"]
+    },
+    {
+      "id": "t0-28-scrape-disk-isolation-bounded-reads",
+      "skill": "web-scrape-extract",
+      "kind": "protocol-contract",
+      "origin": "just-scrape/firecrawl",
+      "required_skill_tokens": [".research/<run-id>/", "jq", "rg", "head"]
+    },
+    {
+      "id": "t0-29-social-pulse-x-post-tier0",
+      "skill": "web-social-pulse",
+      "kind": "tier0-probe",
+      "origin": "adhx/last30days",
+      "input": "https://x.com/dgt10011/status/2020167690560647464",
+      "expected_kind": "x-post",
+      "expected_endpoint_substring": "adhx.com/api/share/tweet/dgt10011/2020167690560647464",
+      "required_skill_tokens": ["adhx.com/api/share/tweet/", "hn.algolia.com", "yt-dlp", "Polymarket"]
+    },
+    {
+      "id": "t0-30-social-pulse-hn-item-tier0",
+      "skill": "web-social-pulse",
+      "kind": "tier0-probe",
+      "origin": "last30days/developer-listening",
+      "input": "https://news.ycombinator.com/item?id=41000000",
+      "expected_kind": "hackernews-item",
+      "expected_endpoint_substring": "hn.algolia.com/api/v1/items/41000000",
+      "required_skill_tokens": ["single-source", "thin-evidence", "bidirectional entity resolution", "source_status"]
+    },
+    {
+      "id": "t0-31-market-intel-bias-and-edgar",
+      "skill": "web-market-intel",
+      "kind": "protocol-contract",
+      "origin": "competitor-profiling/competitive-report-structure/xvary",
+      "required_skill_tokens": ["Positioning Brief", "Direct", "Adjacent", "Aspirational", "No Blended Total Score Bias", "Kill Criteria", "data.sec.gov"]
+    },
+    {
+      "id": "t0-32-market-intel-voc-and-oracle",
+      "skill": "web-market-intel",
+      "kind": "protocol-contract",
+      "origin": "customer-research/prediction-market-oracle-research",
+      "required_skill_tokens": ["Minimum Viable Sample", ">= 5 independent", "not investment or financial advice", "Resolution Authority", "Contact Sales"]
+    },
+    {
+      "id": "t0-33-scholar-pubmed-tier0",
+      "skill": "web-scholar-research",
+      "kind": "tier0-probe",
+      "origin": "pubmed-database/ii-commons/hugging-face-papers",
+      "input": "https://pubmed.ncbi.nlm.nih.gov/38123456/",
+      "expected_kind": "pubmed-article",
+      "expected_endpoint_substring": "eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=38123456",
+      "required_skill_tokens": ["PICO", "huggingface.co/papers/", "cutoff", "retracted"]
+    },
+    {
+      "id": "t0-34-scholar-10-file-packet-and-delegate52",
+      "skill": "web-scholar-research",
+      "kind": "protocol-contract",
+      "origin": "research-lookup/academic-pipeline/literature-review",
+      "required_skill_tokens": ["packet.json", "references.bib", "evidence-matrix.json", "claim-source-map.json", "search-ledger.json", "DELEGATE-52", "ARS_MODEL_TIERING", "academic-prose"]
+    },
+    {
+      "id": "t0-35-entity-prospect-disambiguation-and-lists",
+      "skill": "web-entity-prospect",
+      "kind": "protocol-contract",
+      "origin": "tavily-entity/tavily-list/oss-hunter",
+      "required_skill_tokens": ["2-identifier", "Never average conflicting figures", "Coverage: not exhaustive", "2 consecutive", ">25 rows", "good first issue"]
+    },
+    {
+      "id": "t0-36-monitor-diff-and-max-age",
+      "skill": "web-monitor",
+      "kind": "protocol-contract",
+      "origin": "firecrawl-monitor/tavily-monitor/parallel-monitor",
+      "required_skill_tokens": ["max_age_hours", "sha256", "snapshot.json", "same", "changed", "removed", "Never Overwrite `snapshot.json` on Failure"]
+    },
+    {
+      "id": "t0-37-knowledge-builder-rag-and-prd",
+      "skill": "web-knowledge-builder",
+      "kind": "protocol-contract",
+      "origin": "firecrawl-knowledge-base/firecrawl-parse/idea-os",
+      "required_skill_tokens": ["chunks.jsonl", "manifest.json", "training-data.jsonl", "content_sha256", "Non-Goals", ">20 pages"]
+    },
+    {
+      "id": "t0-38-social-pulse-adhx-url-tier0",
+      "skill": "web-social-pulse",
+      "kind": "tier0-probe",
+      "origin": "adhx",
+      "input": "https://adhx.com/dgt10011/status/2020167690560647464",
+      "expected_kind": "x-post",
+      "expected_endpoint_substring": "adhx.com/api/share/tweet/dgt10011/2020167690560647464",
+      "required_skill_tokens": ["adhx.com", "last 30 days"]
+    },
+    {
+      "id": "t0-39-social-pulse-reddit-thread-tier0",
+      "skill": "web-social-pulse",
+      "kind": "tier0-probe",
+      "origin": "last30days",
+      "input": "https://www.reddit.com/r/LocalLLaMA/comments/1abc2de/llama_post/",
+      "expected_kind": "reddit-thread",
+      "expected_endpoint_substring": "old.reddit.com/r/LocalLLaMA/comments/1abc2de/llama_post.json",
+      "required_skill_tokens": ["old.reddit.com", ".json"]
+    },
+    {
+      "id": "t0-40-scholar-pmc-tier0",
+      "skill": "web-scholar-research",
+      "kind": "tier0-probe",
+      "origin": "ii-commons/pubmed-database",
+      "input": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11152602/",
+      "expected_kind": "pmc-article",
+      "expected_endpoint_substring": "eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id=PMC11152602",
+      "required_skill_tokens": ["duplicates_removed", "meta-analysis / RCT"]
+    },
+    {
+      "id": "t0-41-market-intel-sec-edgar-tier0",
+      "skill": "web-market-intel",
+      "kind": "tier0-probe",
+      "origin": "xvary-stock-research",
+      "input": "https://www.sec.gov/edgar/browse/?CIK=0000320193",
+      "expected_kind": "sec-edgar",
+      "expected_endpoint_substring": "data.sec.gov/submissions/CIK0000320193.json",
+      "required_skill_tokens": ["data.sec.gov/submissions/CIK", "Side-by-Side Ticker Comparison"]
+    },
+    {
+      "id": "t0-42-quirk-wikipedia-rest",
+      "skill": "web-access",
+      "kind": "tier0-probe",
+      "origin": "domain-quirks/wikipedia.org",
+      "input": "https://en.wikipedia.org/wiki/Model_Context_Protocol",
+      "expected_kind": "generic-web",
+      "expected_endpoint_substring": "en.wikipedia.org/api/rest_v1/page/summary/Model_Context_Protocol",
+      "required_skill_tokens": ["/llms.txt"]
+    },
+    {
+      "id": "t0-43-quirk-npmjs-registry",
+      "skill": "web-access",
+      "kind": "tier0-probe",
+      "origin": "domain-quirks/npmjs.com",
+      "input": "https://www.npmjs.com/package/@modelcontextprotocol/sdk",
+      "expected_kind": "generic-web",
+      "expected_endpoint_substring": "registry.npmjs.org/@modelcontextprotocol/sdk",
+      "required_skill_tokens": [".json"]
+    },
+    {
+      "id": "t0-44-quirk-pypi-json",
+      "skill": "web-access",
+      "kind": "tier0-probe",
+      "origin": "domain-quirks/pypi.org",
+      "input": "https://pypi.org/project/httpx/",
+      "expected_kind": "generic-web",
+      "expected_endpoint_substring": "pypi.org/pypi/httpx/json",
+      "required_skill_tokens": [".json"]
+    },
+    {
+      "id": "t0-45-quirk-polymarket-gamma",
+      "skill": "web-market-intel",
+      "kind": "tier0-probe",
+      "origin": "domain-quirks/polymarket.com",
+      "input": "https://polymarket.com/event/fed-rate-decision",
+      "expected_kind": "generic-web",
+      "expected_endpoint_substring": "gamma-api.polymarket.com/events?slug=fed-rate-decision",
+      "required_skill_tokens": ["Polymarket"]
+    }
+  ]
+}

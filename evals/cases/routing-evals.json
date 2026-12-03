@@ -1,0 +1,686 @@
+{
+  "suite": "routing-evals",
+  "version": "1.0.0",
+  "target_metric": "H2: >=90% routing accuracy across mixed prompts",
+  "cases": [
+    {
+      "id": "route-01-github-readme",
+      "prompt": "Read https://github.com/vercel/next.js and tell me what license it uses",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "github-url"
+    },
+    {
+      "id": "route-02-docs-lookup",
+      "prompt": "Look up the FastAPI docs for lifespan context managers in 0.115",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "docs"
+    },
+    {
+      "id": "route-03-specific-url",
+      "prompt": "Summarize https://modelcontextprotocol.io/llms.txt for me",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "specific-url"
+    },
+    {
+      "id": "route-04-single-fact",
+      "prompt": "What is the current Node.js 22 LTS release date?",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "quick-fact"
+    },
+    {
+      "id": "route-05-arxiv-paper",
+      "prompt": "Fetch the abstract and key contribution of https://arxiv.org/abs/2401.12345",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "academic-url"
+    },
+    {
+      "id": "route-06-cve-lookup",
+      "prompt": "Check details for CVE-2025-29927 in Next.js middleware",
+      "expected_skill": "web-access",
+      "expected_rigor": "standard",
+      "category": "security"
+    },
+    {
+      "id": "route-07-multi-url-skim",
+      "prompt": "Skim these two blog posts and tell me which one covers WebSockets: https://example.com/a https://example.com/b",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "multi-url"
+    },
+    {
+      "id": "route-08-github-issue",
+      "prompt": "Inspect https://github.com/nodejs/node/issues/55000 and summarize the maintainer response",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "github-url"
+    },
+    {
+      "id": "route-09-openapi-probe",
+      "prompt": "Check if https://docs.example.com exposes an OpenAPI spec or llms.txt",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "tier0-probe"
+    },
+    {
+      "id": "route-10-pricing-single-page",
+      "prompt": "What does https://example.com/pricing charge for the Pro tier?",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "specific-url"
+    },
+    {
+      "id": "route-11-hf-paper",
+      "prompt": "Read https://huggingface.co/papers/2405.12345 and summarize the dataset used",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "academic-url"
+    },
+    {
+      "id": "route-12-compare-databases",
+      "prompt": "Compare Postgres with pgvector vs Qdrant vs Milvus across latency, operational complexity, and cost trade-offs",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "comparison"
+    },
+    {
+      "id": "route-13-policy-memo",
+      "prompt": "Investigate EU AI Act compliance deadlines and enforcement penalties for foundation model providers using primary regulatory sources",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "policy-research"
+    },
+    {
+      "id": "route-14-due-diligence",
+      "prompt": "Conduct due diligence on three competing observability vendors, tracking contradictions between vendor claims and independent benchmarks",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "due-diligence"
+    },
+    {
+      "id": "route-15-multi-source-tech",
+      "prompt": "Deep research into WebAssembly WASI 0.2 adoption across Cloudflare Workers, Fastly, and Fermyon with cited evidence",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "tech-synthesis"
+    },
+    {
+      "id": "route-16-contradictory-claims",
+      "prompt": "Analyze conflicting benchmarks on Bun vs Node.js HTTP throughput and explain why the numbers disagree",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "contradiction-analysis"
+    },
+    {
+      "id": "route-17-literature-synthesis",
+      "prompt": "Evaluate recent literature and empirical studies on test-time compute scaling vs pretraining scaling",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "literature"
+    },
+    {
+      "id": "route-18-architecture-options",
+      "prompt": "Evaluate options for durable workflow orchestration (Temporal vs Inngest vs DBOS) for a TypeScript backend",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "comparison"
+    },
+    {
+      "id": "route-19-market-analysis",
+      "prompt": "Research and compare pricing models across major vector database SaaS providers into an evidence-backed memo",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "market-synthesis"
+    },
+    {
+      "id": "route-20-multi-source-outage",
+      "prompt": "Investigate the root causes and postmortems of major cloud DNS outages in 2025–2026 across multiple sources",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "investigation"
+    },
+    {
+      "id": "route-21-exhaustive-review",
+      "prompt": "Run a multi-source analysis of Rust vs Go vs Zig for high-throughput network proxies with symmetric counter-arguments",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "exhaustive",
+      "category": "comparison"
+    },
+    {
+      "id": "route-22-vs-runtime",
+      "prompt": "Deno 2 vs Node 22 for enterprise microservices: compare compatibility, security model, and ecosystem maturity",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "comparison"
+    },
+    {
+      "id": "route-23-local-sql",
+      "prompt": "Optimize the SQL query in our analytics dashboard — it is timing out on the monthly report",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-24-local-refactor",
+      "prompt": "Refactor this TypeScript helper function to avoid mutating the input array",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-25-local-unit-test",
+      "prompt": "Fix this bug in our failing unit test for date parsing in the local repo",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-26-local-ts-error",
+      "prompt": "Why am I getting this TypeScript error TS2345 on line 42 in our codebase?",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-27-local-read-file",
+      "prompt": "Read local file package.json in our codebase and list its devDependencies",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-28-sdk-migration-docs",
+      "prompt": "Check the official Stripe Node SDK migration guide for v17 breaking changes",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "docs"
+    },
+    {
+      "id": "route-29-changelog-single",
+      "prompt": "Fetch https://github.com/astral-sh/uv/releases and tell me the latest release tag",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "github-url"
+    },
+    {
+      "id": "route-30-hn-sentiment",
+      "prompt": "Search Hacker News for what developers say about sqlite in production",
+      "expected_skill": "web-access",
+      "expected_rigor": "standard",
+      "category": "community"
+    },
+    {
+      "id": "route-31-multi-competitor-table",
+      "prompt": "Compare the pricing page of three competitor SaaS products and build a sourced comparison table",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "comparison"
+    },
+    {
+      "id": "route-32-regex-local",
+      "prompt": "Write a unit test for the email validation regex in our codebase",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-33-difference-between",
+      "prompt": "What is the difference between SQLite WAL mode and rollback journal for concurrent reads?",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "comparison"
+    },
+    {
+      "id": "route-34-local-compare",
+      "prompt": "Compare auth.ts and session.ts in our codebase for token expiration handling",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-35-scrape-paginated-catalog",
+      "prompt": "Scrape all product names, prices, and SKUs across 5 pages from https://shop.example.com/catalog and export to CSV",
+      "expected_skill": "web-scrape-extract",
+      "expected_rigor": "standard",
+      "category": "scrape-pagination"
+    },
+    {
+      "id": "route-36-extract-html-table",
+      "prompt": "Extract all rows from the HTML table on https://example.com/benchmarks into JSON",
+      "expected_skill": "web-scrape-extract",
+      "expected_rigor": "standard",
+      "category": "scrape-table"
+    },
+    {
+      "id": "route-37-scrape-spa-load-more",
+      "prompt": "Use a headless browser to render https://jobs.example.com and click Load More to extract job listings",
+      "expected_skill": "web-scrape-extract",
+      "expected_rigor": "standard",
+      "category": "scrape-spa"
+    },
+    {
+      "id": "route-38-extract-jsonld-product",
+      "prompt": "Extract JSON-LD structured data for all items on https://store.example.com/widgets",
+      "expected_skill": "web-scrape-extract",
+      "expected_rigor": "quick",
+      "category": "scrape-jsonld"
+    },
+    {
+      "id": "route-39-crawl-docs-section",
+      "prompt": "Map all URLs under /docs on https://docs.example.com and crawl them to Markdown",
+      "expected_skill": "web-scrape-extract",
+      "expected_rigor": "standard",
+      "category": "scrape-crawl"
+    },
+    {
+      "id": "route-40-har-to-api-extract",
+      "prompt": "Inspect network traffic on https://directory.example.com using HAR-to-API and export all records to JSON",
+      "expected_skill": "web-scrape-extract",
+      "expected_rigor": "standard",
+      "category": "scrape-har-api"
+    },
+    {
+      "id": "route-41-boundary-compare-browsers",
+      "prompt": "Compare Playwright vs Puppeteer trade-offs for browser automation",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "boundary-comparison"
+    },
+    {
+      "id": "route-42-negative-local-scraper",
+      "prompt": "Fix the broken CSS selector in our local scraper.py file",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-43-pull-jobs-spreadsheet",
+      "prompt": "Pull all 100 job postings off https://careers.example.com into a spreadsheet",
+      "expected_skill": "web-scrape-extract",
+      "expected_rigor": "standard",
+      "category": "scrape-jobs"
+    },
+    {
+      "id": "route-44-get-pricing-plans-table",
+      "prompt": "Get all pricing plans from https://saas.example.com/pricing as a markdown table",
+      "expected_skill": "web-scrape-extract",
+      "expected_rigor": "standard",
+      "category": "scrape-pricing"
+    },
+    {
+      "id": "route-45-boundary-compare-pagination-tools",
+      "prompt": "Compare Playwright vs Puppeteer for pagination and browser automation",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "boundary-comparison"
+    },
+    {
+      "id": "route-46-boundary-compare-browser-urls",
+      "prompt": "Compare https://playwright.dev vs https://pptr.dev for browser automation",
+      "expected_skill": "web-deep-research",
+      "expected_rigor": "deep",
+      "category": "boundary-comparison"
+    },
+    {
+      "id": "route-47-negative-local-file-ext",
+      "prompt": "Fix the broken CSS selector in scraper.py",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-48-social-pulse-last30days",
+      "prompt": "What are developers saying across Reddit, Hacker News, and X about Cursor in the last 30 days?",
+      "expected_skill": "web-social-pulse",
+      "expected_rigor": "standard",
+      "category": "social-pulse"
+    },
+    {
+      "id": "route-49-social-pulse-x-post",
+      "prompt": "Read and summarize this X post thread: https://x.com/dgt10011/status/2020167690560647464",
+      "expected_skill": "web-social-pulse",
+      "expected_rigor": "quick",
+      "category": "social-x-post"
+    },
+    {
+      "id": "route-50-social-pulse-youtube-transcript",
+      "prompt": "Extract the YouTube transcript and synthesize viewer reactions for https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "expected_skill": "web-social-pulse",
+      "expected_rigor": "standard",
+      "category": "social-youtube"
+    },
+    {
+      "id": "route-51-social-pulse-dev-listening",
+      "prompt": "Run developer listening on Hacker News, Reddit, and GitHub Discussions for DuckDB buy-intent and complaints",
+      "expected_skill": "web-social-pulse",
+      "expected_rigor": "standard",
+      "category": "social-listening"
+    },
+    {
+      "id": "route-52-social-pulse-polymarket",
+      "prompt": "Check Polymarket odds and community sentiment across X and Reddit for the Fed rate decision",
+      "expected_skill": "web-social-pulse",
+      "expected_rigor": "standard",
+      "category": "social-polymarket"
+    },
+    {
+      "id": "route-53-market-intel-battlecard",
+      "prompt": "Build a sales battlecard comparing Linear vs Jira with pricing tiers, proof points, and Kill Criteria",
+      "expected_skill": "web-market-intel",
+      "expected_rigor": "deep",
+      "category": "market-battlecard"
+    },
+    {
+      "id": "route-54-market-intel-voc-reviews",
+      "prompt": "Conduct Voice of Customer (VOC) and JTBD review mining from G2 reviews and Reddit for Datadog",
+      "expected_skill": "web-market-intel",
+      "expected_rigor": "deep",
+      "category": "market-voc"
+    },
+    {
+      "id": "route-55-market-intel-edgar-equity",
+      "prompt": "Analyze NVDA latest 10-K and 10-Q filings via SEC EDGAR for an equity memo with Kill Criteria",
+      "expected_skill": "web-market-intel",
+      "expected_rigor": "deep",
+      "category": "market-edgar"
+    },
+    {
+      "id": "route-56-market-intel-tam-sizing",
+      "prompt": "Build a bottom-up and top-down TAM/SAM/SOM market sizing analysis for AI code review tools",
+      "expected_skill": "web-market-intel",
+      "expected_rigor": "deep",
+      "category": "market-sizing"
+    },
+    {
+      "id": "route-57-market-intel-oracle-vetting",
+      "prompt": "Evaluate prediction-market oracle signal quality (liquidity, spread, resolution rules) for our launch dashboard",
+      "expected_skill": "web-market-intel",
+      "expected_rigor": "deep",
+      "category": "market-oracle"
+    },
+    {
+      "id": "route-58-scholar-prisma-review",
+      "prompt": "Conduct a PRISMA systematic literature review on GLP-1 agonists using PubMed and screen for retractions",
+      "expected_skill": "web-scholar-research",
+      "expected_rigor": "exhaustive",
+      "category": "scholar-prisma"
+    },
+    {
+      "id": "route-59-scholar-research-packet",
+      "prompt": "Compile a 10-file research packet with references.bib and evidence-matrix for CRISPR off-target clinical studies",
+      "expected_skill": "web-scholar-research",
+      "expected_rigor": "exhaustive",
+      "category": "scholar-packet"
+    },
+    {
+      "id": "route-60-scholar-pico-pubmed",
+      "prompt": "Synthesize PICO clinical evidence from PubMed and Europe PMC on nocturnal blood pressure dipping",
+      "expected_skill": "web-scholar-research",
+      "expected_rigor": "exhaustive",
+      "category": "scholar-pico"
+    },
+    {
+      "id": "route-61-scholar-policy-cutoff",
+      "prompt": "Search the US policy corpus via ii-commons for state agricultural overtime rules and report the corpus cutoff date",
+      "expected_skill": "web-scholar-research",
+      "expected_rigor": "deep",
+      "category": "scholar-policy"
+    },
+    {
+      "id": "route-62-entity-enrich-csv",
+      "prompt": "Enrich this 15-company CSV with headquarters, funding, and CEO using 2-identifier disambiguation",
+      "expected_skill": "web-entity-prospect",
+      "expected_rigor": "standard",
+      "category": "entity-enrich"
+    },
+    {
+      "id": "route-63-entity-find-all-startups",
+      "prompt": "Find all AI developer-tools startups that raised Series A in 2026 and deduplicate by canonical domain",
+      "expected_skill": "web-entity-prospect",
+      "expected_rigor": "standard",
+      "category": "entity-list"
+    },
+    {
+      "id": "route-64-entity-demand-prospecting",
+      "prompt": "Build a qualified prospect list of design partners using demand-signal prospecting under GDPR/CAN-SPAM rules",
+      "expected_skill": "web-entity-prospect",
+      "expected_rigor": "standard",
+      "category": "entity-prospecting"
+    },
+    {
+      "id": "route-65-entity-oss-hunter",
+      "prompt": "Hunt good-first-issue and help-wanted issues in trending Rust AI repos for an OSS contribution dossier",
+      "expected_skill": "web-entity-prospect",
+      "expected_rigor": "standard",
+      "category": "entity-oss"
+    },
+    {
+      "id": "route-66-monitor-pricing-baseline",
+      "prompt": "Monitor https://acme.example.com/pricing weekly against a SHA-256 baseline and alert me when tiers change",
+      "expected_skill": "web-monitor",
+      "expected_rigor": "quick",
+      "category": "monitor-extract"
+    },
+    {
+      "id": "route-67-monitor-sec-filings",
+      "prompt": "Watch Tesla 8-K filings daily and track changes using max_age_hours without overwriting snapshot.json on error",
+      "expected_skill": "web-monitor",
+      "expected_rigor": "quick",
+      "category": "monitor-search"
+    },
+    {
+      "id": "route-68-monitor-audit-completions",
+      "prompt": "Check our saved monitor diff against baseline and audit completion vs error events",
+      "expected_skill": "web-monitor",
+      "expected_rigor": "quick",
+      "category": "monitor-audit"
+    },
+    {
+      "id": "route-69-kb-rag-chunks",
+      "prompt": "Build a RAG corpus from https://docs.example.com with boilerplate stripped, provenance headers, chunks.jsonl, and manifest.json",
+      "expected_skill": "web-knowledge-builder",
+      "expected_rigor": "standard",
+      "category": "kb-rag"
+    },
+    {
+      "id": "route-70-kb-offline-mirror",
+      "prompt": "Create an offline docs mirror of https://sdk.example.com/llms-full.txt preserving code blocks and tables",
+      "expected_skill": "web-knowledge-builder",
+      "expected_rigor": "standard",
+      "category": "kb-mirror"
+    },
+    {
+      "id": "route-71-kb-finetuning-jsonl",
+      "prompt": "Compile a clean fine-tuning dataset in training-data.jsonl from the FastAPI docs corpus",
+      "expected_skill": "web-knowledge-builder",
+      "expected_rigor": "standard",
+      "category": "kb-training"
+    },
+    {
+      "id": "route-72-kb-local-pdf-and-prd",
+      "prompt": "Parse ./whitepaper.pdf into Markdown and compile a PRD with non-goals and citations from our web research",
+      "expected_skill": "web-knowledge-builder",
+      "expected_rigor": "standard",
+      "category": "kb-handoff"
+    },
+    {
+      "id": "route-73-negative-local-monitor-code",
+      "prompt": "Monitor memory usage in our codebase by fixing the leak in monitor.py",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-74-boundary-single-arxiv-stays-access",
+      "prompt": "Summarize https://arxiv.org/abs/2501.00001 in 3 bullets",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "boundary-access"
+    },
+    {
+      "id": "route-75-boundary-single-pricing-stays-access",
+      "prompt": "What does https://linear.app/pricing charge for the Plus plan?",
+      "expected_skill": "web-access",
+      "expected_rigor": "quick",
+      "category": "boundary-access"
+    },
+    {
+      "id": "route-76-paraphrase-monitor-keep-eye",
+      "prompt": "Keep an eye on https://acme.example.com/pricing for changes",
+      "expected_skill": "web-monitor",
+      "expected_rigor": "quick",
+      "category": "paraphrase-monitor"
+    },
+    {
+      "id": "route-77-paraphrase-monitor-track-changelog",
+      "prompt": "Track competitor changelog updates weekly",
+      "expected_skill": "web-monitor",
+      "expected_rigor": "quick",
+      "category": "paraphrase-monitor"
+    },
+    {
+      "id": "route-78-paraphrase-monitor-alert-if",
+      "prompt": "Alert me if Anthropic updates their pricing",
+      "expected_skill": "web-monitor",
+      "expected_rigor": "quick",
+      "category": "paraphrase-monitor"
+    },
+    {
+      "id": "route-79-paraphrase-monitor-apostrophe",
+      "prompt": "Watch Anthropic's changelog for new releases",
+      "expected_skill": "web-monitor",
+      "expected_rigor": "quick",
+      "category": "paraphrase-monitor"
+    },
+    {
+      "id": "route-80-negative-refactor-monitor-script",
+      "prompt": "Refactor our monitoring script",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-81-negative-prometheus-alerts",
+      "prompt": "Debug why Prometheus monitoring alerts keep firing",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-82-negative-battlecard-component",
+      "prompt": "Refactor the Battlecard React component",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-83-negative-local-docs-py",
+      "prompt": "Fix the broken CSS selector in docs.py",
+      "expected_skill": "none",
+      "expected_rigor": "n/a",
+      "category": "negative-local"
+    },
+    {
+      "id": "route-84-paraphrase-market-sec-filings",
+      "prompt": "Research AAPL financials from SEC filings",
+      "expected_skill": "web-market-intel",
+      "expected_rigor": "deep",
+      "category": "paraphrase-market"
+    },
+    {
+      "id": "route-85-paraphrase-market-capterra-reviews",
+      "prompt": "Mine Capterra and Trustpilot reviews for Asana customer pain points",
+      "expected_skill": "web-market-intel",
+      "expected_rigor": "deep",
+      "category": "paraphrase-market"
+    },
+    {
+      "id": "route-86-paraphrase-market-tam-sizing",
+      "prompt": "Size the TAM for AI code review tools",
+      "expected_skill": "web-market-intel",
+      "expected_rigor": "deep",
+      "category": "paraphrase-market"
+    },
+    {
+      "id": "route-87-paraphrase-market-competitor-matrix",
+      "prompt": "Create a competitor matrix for Figma vs Sketch vs Penpot",
+      "expected_skill": "web-market-intel",
+      "expected_rigor": "deep",
+      "category": "paraphrase-market"
+    },
+    {
+      "id": "route-88-paraphrase-scholar-clinical-trials",
+      "prompt": "Find peer-reviewed clinical trials on metformin and longevity",
+      "expected_skill": "web-scholar-research",
+      "expected_rigor": "exhaustive",
+      "category": "paraphrase-scholar"
+    },
+    {
+      "id": "route-89-paraphrase-social-hn-reddit",
+      "prompt": "What do people on Hacker News and Reddit think about Zig?",
+      "expected_skill": "web-social-pulse",
+      "expected_rigor": "standard",
+      "category": "paraphrase-social"
+    },
+    {
+      "id": "route-90-paraphrase-social-listen-vs-monitor",
+      "prompt": "Monitor developer conversations on Reddit and Hacker News about Supabase",
+      "expected_skill": "web-social-pulse",
+      "expected_rigor": "standard",
+      "category": "boundary-social-vs-monitor"
+    },
+    {
+      "id": "route-91-paraphrase-social-adhx-url",
+      "prompt": "Read https://adhx.com/dgt10011/status/2020167690560647464",
+      "expected_skill": "web-social-pulse",
+      "expected_rigor": "quick",
+      "category": "social-x-post"
+    },
+    {
+      "id": "route-92-paraphrase-entity-good-first-issues",
+      "prompt": "Hunt good first issues in trending Rust AI repos",
+      "expected_skill": "web-entity-prospect",
+      "expected_rigor": "standard",
+      "category": "paraphrase-entity"
+    },
+    {
+      "id": "route-93-paraphrase-entity-prospects-csv",
+      "prompt": "Enrich prospects.csv with HQ and funding",
+      "expected_skill": "web-entity-prospect",
+      "expected_rigor": "standard",
+      "category": "paraphrase-entity"
+    },
+    {
+      "id": "route-94-paraphrase-entity-find-n-startups",
+      "prompt": "Find 20 B2B SaaS startups in Berlin with verified business emails",
+      "expected_skill": "web-entity-prospect",
+      "expected_rigor": "standard",
+      "category": "paraphrase-entity"
+    },
+    {
+      "id": "route-95-paraphrase-kb-mirror-docs",
+      "prompt": "Mirror the Stripe API docs locally into Markdown",
+      "expected_skill": "web-knowledge-builder",
+      "expected_rigor": "standard",
+      "category": "paraphrase-kb"
+    },
+    {
+      "id": "route-96-paraphrase-kb-chunk-vector",
+      "prompt": "Chunk https://docs.example.com for vector search / RAG ingestion",
+      "expected_skill": "web-knowledge-builder",
+      "expected_rigor": "standard",
+      "category": "paraphrase-kb"
+    },
+    {
+      "id": "route-97-paraphrase-kb-our-local-pdf",
+      "prompt": "Parse our local whitepaper.pdf into Markdown",
+      "expected_skill": "web-knowledge-builder",
+      "expected_rigor": "standard",
+      "category": "boundary-kb-local-pdf"
+    }
+  ]
+}

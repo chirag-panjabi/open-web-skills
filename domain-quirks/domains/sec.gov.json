@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "sec.gov",
+  "aliases": ["www.sec.gov", "data.sec.gov"],
+  "kind": "sec-edgar",
+  "tier": 0,
+  "prefer": ["api", "selector"],
+  "llmsTxt": null,
+  "endpoints": [
+    {
+      "name": "edgar-submissions-cik-query",
+      "pathPattern": "^/edgar/browse/.*[?&]CIK=(\\d{1,10})",
+      "urlTemplate": "https://data.sec.gov/submissions/CIK{1|pad10}.json",
+      "format": "json"
+    },
+    {
+      "name": "edgar-companyfacts-archive",
+      "pathPattern": "^/Archives/edgar/data/(\\d{1,10})(?:/.*)?$",
+      "urlTemplate": "https://data.sec.gov/submissions/CIK{1|pad10}.json",
+      "format": "json"
+    }
+  ],
+  "selectors": {
+    "include": ["document", "main"],
+    "exclude": ["#header", "#footer"]
+  },
+  "headers": {
+    "User-Agent": "open-web-skills/0.1 (research-contact@example.com)"
+  },
+  "notes": "SEC EDGAR requires a descriptive User-Agent header; without it requests often return HTTP 403.",
+  "compliance": "Follow SEC EDGAR fair access limits (<=10 requests/sec) and include descriptive User-Agent."
+}

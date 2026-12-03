@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "modelcontextprotocol.io",
+  "aliases": ["www.modelcontextprotocol.io"],
+  "kind": "docs-llms",
+  "tier": 0,
+  "prefer": ["llms-txt", "md-mirror", "selector"],
+  "llmsTxt": "https://modelcontextprotocol.io/llms.txt",
+  "endpoints": [
+    {
+      "name": "llms-index",
+      "pathPattern": "^/.*$",
+      "urlTemplate": "https://modelcontextprotocol.io/llms.txt",
+      "format": "text"
+    },
+    {
+      "name": "llms-full",
+      "pathPattern": "^/.*$",
+      "urlTemplate": "https://modelcontextprotocol.io/llms-full.txt",
+      "format": "text"
+    }
+  ],
+  "selectors": {
+    "include": ["main", "article"],
+    "exclude": ["nav", "header", "footer", "aside"]
+  },
+  "headers": {},
+  "notes": "Consult llms.txt to locate canonical specification pages before fetching HTML.",
+  "compliance": "Public documentation site."
+}

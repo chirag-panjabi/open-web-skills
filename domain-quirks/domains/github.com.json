@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "github.com",
+  "aliases": ["www.github.com"],
+  "kind": "github-repo",
+  "tier": 0,
+  "prefer": ["api", "cli", "selector"],
+  "llmsTxt": null,
+  "endpoints": [
+    {
+      "name": "issue",
+      "pathPattern": "^/([^/?#]+)/([^/?#]+)/issues/(\\d+)(?:/[^?#]*)?$",
+      "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}/issues/{3}",
+      "format": "json"
+    },
+    {
+      "name": "pull-request",
+      "pathPattern": "^/([^/?#]+)/([^/?#]+)/pull/(\\d+)(?:/[^?#]*)?$",
+      "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}/pulls/{3}",
+      "format": "json"
+    },
+    {
+      "name": "releases",
+      "pathPattern": "^/([^/?#]+)/([^/?#]+)/releases(?:/[^?#]*)?$",
+      "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}/releases",
+      "format": "json"
+    },
+    {
+      "name": "blob-contents",
+      "pathPattern": "^/([^/?#]+)/([^/?#]+)/blob/([^/?#]+)/([^?#]+)$",
+      "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}/contents/{4}?ref={3|encode}",
+      "format": "json"
+    },
+    {
+      "name": "tree",
+      "pathPattern": "^/([^/?#]+)/([^/?#]+)/tree/([^/?#]+)(?:/[^?#]*)?$",
+      "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}/git/trees/{3|encode}?recursive=1",
+      "format": "json"
+    },
+    {
+      "name": "repo-metadata",
+      "pathPattern": "^/(?!topics/|orgs/|settings/|marketplace/|sponsors/|features/|pricing/|about/|explore/|search/)([^/?#]+)/([^/?#]+)(?:/[^?#]*)?$",
+      "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}",
+      "format": "json"
+    },
+    {
+      "name": "repo-readme",
+      "pathPattern": "^/(?!topics/|orgs/|settings/|marketplace/|sponsors/|features/|pricing/|about/|explore/|search/)([^/?#]+)/([^/?#]+)(?:/[^?#]*)?$",
+      "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}/readme",
+      "format": "json"
+    }
+  ],
+  "selectors": {
+    "include": ["article.markdown-body"],
+    "exclude": ["header", "footer", "nav", ".js-header-wrapper", ".Layout-sidebar"]
+  },
+  "headers": {
+    "Accept": "application/vnd.github+json"
+  },
+  "notes": "Fetch repo metadata and README first; escalate to recursive tree or <=3 targeted files only if needed.",
+  "compliance": "Unauthenticated REST API limit is ~60 req/hr per IP; use authenticated gh CLI when available."
+}

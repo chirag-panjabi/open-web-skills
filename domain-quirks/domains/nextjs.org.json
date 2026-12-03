@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "nextjs.org",
+  "aliases": ["www.nextjs.org"],
+  "kind": "docs-llms",
+  "tier": 0,
+  "prefer": ["llms-txt", "selector"],
+  "llmsTxt": "https://nextjs.org/docs/llms.txt",
+  "endpoints": [
+    {
+      "name": "docs-llms-index",
+      "pathPattern": "^/docs(?:/.*)?$",
+      "urlTemplate": "https://nextjs.org/docs/llms.txt",
+      "format": "text"
+    },
+    {
+      "name": "docs-llms-full",
+      "pathPattern": "^/docs(?:/.*)?$",
+      "urlTemplate": "https://nextjs.org/docs/llms-full.txt",
+      "format": "text"
+    }
+  ],
+  "selectors": {
+    "include": ["main", "article"],
+    "exclude": ["nav", "header", "footer", "aside"]
+  },
+  "headers": {},
+  "notes": "Use /docs/llms.txt to jump directly to matching App/Pages Router documentation.",
+  "compliance": "Public documentation site."
+}

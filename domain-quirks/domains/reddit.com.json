@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "reddit.com",
+  "aliases": ["www.reddit.com", "old.reddit.com"],
+  "kind": "reddit-thread",
+  "tier": 0,
+  "prefer": ["api", "rss", "selector"],
+  "llmsTxt": null,
+  "endpoints": [
+    {
+      "name": "old-reddit-thread-json",
+      "pathPattern": "^(/r/[A-Za-z0-9_]+/comments/[A-Za-z0-9]+(?:/[^?#]+)?)/?$",
+      "urlTemplate": "https://old.reddit.com{1}.json",
+      "format": "json"
+    },
+    {
+      "name": "subreddit-rss",
+      "pathPattern": "^(/r/[A-Za-z0-9_]+)/?$",
+      "urlTemplate": "https://www.reddit.com{1}/.rss",
+      "format": "rss"
+    }
+  ],
+  "selectors": {
+    "include": [".thing", ".commentarea"],
+    "exclude": [".side", "#header", ".footer-parent"]
+  },
+  "headers": {},
+  "notes": "Append .json to old.reddit.com thread paths; strip trailing .json before re-appending.",
+  "compliance": "Public read-only JSON/RSS endpoints; respect HTTP 429 Retry-After headers."
+}

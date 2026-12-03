@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "wikipedia.org",
+  "aliases": ["en.wikipedia.org"],
+  "kind": "encyclopedia-api",
+  "tier": 0,
+  "prefer": ["api", "selector"],
+  "llmsTxt": null,
+  "endpoints": [
+    {
+      "name": "rest-v1-summary",
+      "pathPattern": "^/wiki/([^?#]+)$",
+      "urlTemplate": "https://en.wikipedia.org/api/rest_v1/page/summary/{1}",
+      "format": "json"
+    },
+    {
+      "name": "mediawiki-extract",
+      "pathPattern": "^/wiki/([^?#]+)$",
+      "urlTemplate": "https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles={1|encode}&format=json",
+      "format": "json"
+    }
+  ],
+  "selectors": {
+    "include": ["#mw-content-text .mw-parser-output"],
+    "exclude": [".navbox", ".infobox", ".mw-editsection", "#toc", ".reflist"]
+  },
+  "headers": {
+    "User-Agent": "open-web-skills/0.1 (tier0-research)"
+  },
+  "notes": "Wikipedia REST summary returns concise JSON lead + canonical URLs; treat Wikipedia as secondary lead and verify primary sources.",
+  "compliance": "CC-BY-SA content; follow Wikimedia API User-Agent policy."
+}

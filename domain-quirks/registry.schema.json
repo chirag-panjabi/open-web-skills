@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-web-skills.dev/schemas/domain-quirk.v1.json",
+  "title": "Open Web Skills Domain Quirk Recipe",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "domain",
+    "aliases",
+    "kind",
+    "tier",
+    "prefer",
+    "llmsTxt",
+    "endpoints",
+    "selectors",
+    "headers",
+    "notes",
+    "compliance"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 3
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 3
+      }
+    },
+    "kind": {
+      "type": "string",
+      "minLength": 2
+    },
+    "tier": {
+      "type": "integer",
+      "enum": [0, 1, 2]
+    },
+    "prefer": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": ["llms-txt", "api", "rss", "md-mirror", "json-ld", "selector", "cli"]
+      }
+    },
+    "llmsTxt": {
+      "type": ["string", "null"]
+    },
+    "endpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "pathPattern", "urlTemplate", "format"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "pathPattern": { "type": "string", "minLength": 1 },
+          "urlTemplate": { "type": "string", "pattern": "^https?://" },
+          "format": {
+            "type": "string",
+            "enum": ["json", "markdown", "xml", "text", "rss", "atom", "html"]
+          }
+        }
+      }
+    },
+    "selectors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["include", "exclude"],
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "exclude": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "headers": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "notes": {
+      "type": "string",
+      "minLength": 1
+    },
+    "compliance": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

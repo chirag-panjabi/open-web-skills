@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "youtube.com",
+  "aliases": ["www.youtube.com", "m.youtube.com", "youtu.be"],
+  "kind": "youtube-video",
+  "tier": 0,
+  "prefer": ["cli", "api"],
+  "llmsTxt": null,
+  "endpoints": [
+    {
+      "name": "oembed-metadata",
+      "pathPattern": "^/(?:watch\\?v=|shorts/)([A-Za-z0-9_-]{6,20})",
+      "urlTemplate": "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={1}&format=json",
+      "format": "json"
+    },
+    {
+      "name": "youtu-be-oembed",
+      "pathPattern": "^/([A-Za-z0-9_-]{11})/?$",
+      "urlTemplate": "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={1}&format=json",
+      "format": "json"
+    }
+  ],
+  "selectors": {
+    "include": ["#title", "#description"],
+    "exclude": ["#related", "#comments", "ytd-masthead"]
+  },
+  "headers": {},
+  "notes": "Use YouTube oEmbed for title/author metadata and locally installed yt-dlp (--skip-download --write-auto-sub) for transcripts.",
+  "compliance": "Read-only public metadata and captions; do not download copyrighted video media without permission."
+}

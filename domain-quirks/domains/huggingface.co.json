@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "huggingface.co",
+  "aliases": ["www.huggingface.co", "hf.co"],
+  "kind": "huggingface-paper",
+  "tier": 0,
+  "prefer": ["md-mirror", "api", "llms-txt"],
+  "llmsTxt": "https://huggingface.co/docs/llms.txt",
+  "endpoints": [
+    {
+      "name": "paper-markdown",
+      "pathPattern": "^/papers/([0-9]{4}\\.[0-9]{4,5})(?:\\.md)?$",
+      "urlTemplate": "https://huggingface.co/papers/{1}.md",
+      "format": "markdown"
+    },
+    {
+      "name": "model-api",
+      "pathPattern": "^/(?!papers/|datasets/|spaces/|docs/|blog/)([^/?#]+/[^/?#]+)(?:/[^?#]*)?$",
+      "urlTemplate": "https://huggingface.co/api/models/{1}",
+      "format": "json"
+    },
+    {
+      "name": "dataset-api",
+      "pathPattern": "^/datasets/([^/?#]+/[^/?#]+)(?:/[^?#]*)?$",
+      "urlTemplate": "https://huggingface.co/api/datasets/{1}",
+      "format": "json"
+    }
+  ],
+  "selectors": {
+    "include": ["main", "article"],
+    "exclude": ["header", "footer", "nav"]
+  },
+  "headers": {},
+  "notes": "Append .md to /papers/{arxiv_id} for zero-auth clean Markdown.",
+  "compliance": "Public API and Markdown endpoints; respect model/dataset card licenses."
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "polymarket.com",
+  "aliases": ["www.polymarket.com"],
+  "kind": "prediction-market",
+  "tier": 0,
+  "prefer": ["api", "selector"],
+  "llmsTxt": null,
+  "endpoints": [
+    {
+      "name": "gamma-events-by-slug",
+      "pathPattern": "^/event/([^/?#]+)(?:/[^?#]*)?$",
+      "urlTemplate": "https://gamma-api.polymarket.com/events?slug={1|encode}",
+      "format": "json"
+    },
+    {
+      "name": "gamma-markets-list",
+      "pathPattern": "^/markets/?$",
+      "urlTemplate": "https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=20",
+      "format": "json"
+    }
+  ],
+  "selectors": {
+    "include": ["main"],
+    "exclude": ["header", "footer", "nav"]
+  },
+  "headers": {},
+  "notes": "Use Gamma API for market probabilities, liquidity, volume, spread, and resolution rules before relying on HTML.",
+  "compliance": "Public read-only market data; check liquidity/spread before citing odds as signal."
+}

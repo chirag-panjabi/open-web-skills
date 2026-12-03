@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "pubmed.ncbi.nlm.nih.gov",
+  "aliases": ["pmc.ncbi.nlm.nih.gov", "www.ncbi.nlm.nih.gov"],
+  "kind": "pubmed-article",
+  "tier": 0,
+  "prefer": ["api", "selector"],
+  "llmsTxt": null,
+  "endpoints": [
+    {
+      "name": "pubmed-efetch-xml",
+      "pathPattern": "^/(\\d{5,10})/?$",
+      "urlTemplate": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id={1}&retmode=xml",
+      "format": "xml"
+    },
+    {
+      "name": "pmc-efetch-xml",
+      "pathPattern": "^/articles/(PMC\\d+)/?$",
+      "urlTemplate": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id={1|upper}&retmode=xml",
+      "format": "xml"
+    }
+  ],
+  "selectors": {
+    "include": ["#full-view-heading", "#abstract", ".jig-ncbiinpagenav"],
+    "exclude": ["header", "footer", ".side-bar"]
+  },
+  "headers": {},
+  "notes": "Use NCBI E-utilities efetch.fcgi for structured abstracts, MeSH terms, and full-text PMC XML.",
+  "compliance": "NCBI E-utilities permits <=3 requests/sec without an API key (<=10/sec with NCBI_API_KEY)."
+}

@@ -1,0 +1,11 @@
+.research/
+.cache/
+.env
+.env.*
+!.env.example
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+.DS_Store
