@@ -11,13 +11,15 @@
       "name": "algolia-item",
       "pathPattern": "^/item\\?id=(\\d+)",
       "urlTemplate": "https://hn.algolia.com/api/v1/items/{1}",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     },
     {
       "name": "frontpage-rss",
       "pathPattern": "^/(?:news|front)?$",
       "urlTemplate": "https://news.ycombinator.com/rss",
-      "format": "rss"
+      "format": "rss",
+      "scope": "resource"
     }
   ],
   "selectors": {

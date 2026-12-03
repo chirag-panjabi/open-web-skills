@@ -9,7 +9,8 @@
   },
   "bin": {
     "web-doctor": "./bin/web-doctor.mjs",
-    "web-kit": "./bin/web-kit.mjs"
+    "web-kit": "./bin/web-kit.mjs",
+    "web-mcp": "./bin/web-mcp.mjs"
   },
   "scripts": {
     "test": "node --experimental-strip-types --test test/engine.test.ts",

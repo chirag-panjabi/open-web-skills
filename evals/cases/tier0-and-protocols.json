@@ -380,6 +380,101 @@
       "expected_kind": "generic-web",
       "expected_endpoint_substring": "gamma-api.polymarket.com/events?slug=fed-rate-decision",
       "required_skill_tokens": ["Polymarket"]
+    },
+    {
+      "id": "t0-46-non-searching-writer-uncited-declarative",
+      "skill": "web-deep-research",
+      "kind": "writer-audit",
+      "origin": "tavily-research/academic-pipeline",
+      "check_uncited_claims": true,
+      "retrieved_urls": ["https://docs.example.com/pricing"],
+      "report_markdown": "## Findings\nAcme Corp acquired BetaCo and deprecated the REST API.\n",
+      "expect_valid": false
+    },
+    {
+      "id": "t0-47-behavior-sharpen-numeric-trap",
+      "skill": "web-social-pulse",
+      "kind": "behavior",
+      "origin": "last30days/scripts/evaluate_search_quality.py",
+      "behavior": "sharpen-query",
+      "input": "top 10 vector databases",
+      "expect_contains": ["vector databases"],
+      "expect_not_contains": ["top 10"]
+    },
+    {
+      "id": "t0-48-behavior-sharpen-preserve-integral",
+      "skill": "web-access",
+      "kind": "behavior",
+      "origin": "last30days/scripts/evaluate_search_quality.py",
+      "behavior": "sharpen-query",
+      "input": "GPT-4 HTTP 429 retry behavior",
+      "expect_contains": ["GPT-4", "429"],
+      "expect_not_contains": []
+    },
+    {
+      "id": "t0-49-behavior-explain-routing-tier0",
+      "skill": "web-access",
+      "kind": "behavior",
+      "origin": "web-search-plus/tests",
+      "behavior": "explain-routing-cap",
+      "input": "arxiv RAG benchmark paper",
+      "expect_first_provider": "arxiv-search"
+    },
+    {
+      "id": "t0-50-behavior-writer-audit-cli",
+      "skill": "web-deep-research",
+      "kind": "behavior",
+      "origin": "tavily-research",
+      "behavior": "writer-audit-cli",
+      "retrieved_urls": ["https://docs.example.com/pricing"],
+      "report_markdown": "## Findings\nAcme Corp acquired BetaCo and deprecated the Python SDK.\n",
+      "expect_valid": false
+    },
+    {
+      "id": "t0-51-behavior-csv-formula-and-dedup",
+      "skill": "web-entity-prospect",
+      "kind": "behavior",
+      "origin": "prospecting/evals/evals.json",
+      "behavior": "csv-formula-and-dedup",
+      "dedup_col": "website",
+      "csv_input": "name,website,formula\nAcme,https://www.acme.com,=CMD()\nAcme Inc,https://acme.com,\n",
+      "expect_removed_duplicates": 1,
+      "expect_csv_contains": ["'=CMD()"]
+    },
+    {
+      "id": "t0-52-behavior-scholar-dedup-retraction",
+      "skill": "web-scholar-research",
+      "kind": "behavior",
+      "origin": "academic-pipeline/research-lookup",
+      "behavior": "scholar-dedup-and-packet",
+      "records": [
+        { "title": "GLP-1 Trial", "authors": ["Jane Doe"], "year": 2025, "doi": "10.1000/glp1", "url": "https://doi.org/10.1000/glp1" },
+        { "title": "GLP-1 Trial Copy", "authors": ["Jane Doe"], "year": 2025, "doi": "10.1000/GLP1", "url": "https://mirror.example.com/glp1" },
+        { "title": "Retracted Paper", "authors": ["Bad Actor"], "year": 2024, "url": "https://example.com/retracted", "retracted": true }
+      ],
+      "expect_removed_count": 1,
+      "expect_bib_contains": ["10.1000/glp1"],
+      "expect_bib_not_contains": ["Retracted Paper"]
+    },
+    {
+      "id": "t0-53-behavior-rag-chunk-corpus",
+      "skill": "web-knowledge-builder",
+      "kind": "behavior",
+      "origin": "notion-research-documentation/evaluations",
+      "behavior": "rag-chunk-corpus",
+      "markdown_input": "---\nsource_url: https://docs.example.com/auth\n---\n# Auth\n\n## Tokens\n\n```bash\ncurl https://api.example.com\n```\n",
+      "max_chars": 500,
+      "expect_chunks_contains": ["\"heading_path\":\"Auth > Tokens\"", "curl https://api.example.com"]
+    },
+    {
+      "id": "t0-54-behavior-sec-cik-lookup",
+      "skill": "web-market-intel",
+      "kind": "behavior",
+      "origin": "xvary-stock-research/tests",
+      "behavior": "sec-cik-lookup",
+      "ticker": "nvda",
+      "tickers_fixture": { "0": { "cik_str": 1045810, "ticker": "NVDA", "title": "NVIDIA CORP" } },
+      "expect_padded_cik": "0001045810"
     }
   ]
 }

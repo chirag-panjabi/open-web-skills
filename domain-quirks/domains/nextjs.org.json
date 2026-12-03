@@ -11,13 +11,15 @@
       "name": "docs-llms-index",
       "pathPattern": "^/docs(?:/.*)?$",
       "urlTemplate": "https://nextjs.org/docs/llms.txt",
-      "format": "text"
+      "format": "text",
+      "scope": "site-index"
     },
     {
       "name": "docs-llms-full",
       "pathPattern": "^/docs(?:/.*)?$",
       "urlTemplate": "https://nextjs.org/docs/llms-full.txt",
-      "format": "text"
+      "format": "text",
+      "scope": "site-index"
     }
   ],
   "selectors": {

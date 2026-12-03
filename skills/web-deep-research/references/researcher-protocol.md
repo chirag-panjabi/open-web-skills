@@ -14,6 +14,7 @@ Always include two structural safeguards:
 - **Cap per subtopic:** Target ~8 calls, hard stop at **12 search/extract calls** per subtopic (or earlier when saturation is reached or new queries repeat known URLs).
 - **Round-trip budget (`DELEGATE-52` discipline):** Long-horizon corruption compounds with sequential round-trips, not just token volume. Batch independent searches in parallel per wave rather than issuing 25 serial micro-turns.
 - **Tier-0 First:** Prefer official docs, GitHub API, arXiv/PubMed/EDGAR/HN, `llms.txt`, and `.md` endpoints before paid search APIs or browser rendering.
+- **Failure Retry Budget:** If a search or fetch fails or returns thin matches, retry with up to **3 alternate keyword/tool variations** (or `--mode research --spans` rank fusion) before marking a sub-question unresolved.
 - **Snippet vs. Page Rule:** Never cite a figure, date, benchmark, or quote from a search snippet alone—open and read the primary page first.
 - **Domain Diversity:** Avoid building a conclusion from one vendor's blog posts; verify across `>=3` independent sources (a single source suffices only for an authoritative primary spec/filing/documentation, labeled as such).
 

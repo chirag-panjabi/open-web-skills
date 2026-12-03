@@ -13,10 +13,12 @@
 ### Reconnaissance Checklist (Tier-0 First)
 1. **SSRF & Scheme Validation:** Verify every URL is `http://` or `https://`, contains no `user:pass@` userinfo, and resolves outside loopback, RFC1918, link-local, ULA, and cloud metadata endpoints (`169.254.169.254`, `metadata.google.internal`). Re-validate redirect targets.
 2. **Machine-Readable Probe:** Check `/llms.txt`, `/openapi.json`, `/sitemap.xml`, `robots.txt` directives, and embedded `<script type="application/ld+json">` or `<script id="__NEXT_DATA__">`.
-3. **Static Fetch Inspection:** Fetch via `WebFetch` or `defuddle` and inspect:
+3. **Static Fetch Inspection (9-Point Recon):** Fetch via `WebFetch` or `defuddle` and inspect:
    - Page type (`table`, `list`, `product`, `pricing`, `jobs`, `events`, `faq`, `contact`, `article`, `custom`)
-   - Approximate item count & visible fields
-   - Pagination cues (`?page=N`, `/page/N`, `Next` button, `Load More`, infinite scroll)
+   - Main content structure (`table`, `ul`/`ol`, card grid, accordion, tabs) & data density
+   - Approximate item count & visible fields/columns
+   - Pagination cues (`?page=N`, `/page/N`, `Next` button, `Load More`, infinite scroll, total count badge)
+   - Embedded structured data (`application/ld+json`, Microdata, OpenGraph, `__NEXT_DATA__`) & direct download links (`CSV`, `XLSX`, `PDF`, API endpoints)
    - SPA/block cues: `< 500` readable chars on HTTP 200, `<noscript>`, empty `#root`/`#app`, `data-reactroot`, `ng-app`, or HTTP 401/403/429/CAPTCHA.
 
 ---
@@ -42,7 +44,7 @@ Always pick the **lowest-cost, highest-structure** strategy that captures 100% o
      2. Semantic/test attributes (`data-testid`, ARIA attributes, table `th`/`td` structure).
      3. Compositor `click_at_xy` + before/after screenshots when piercing shadow DOM or cross-origin iframes (verify visible state change after every action).
      4. Avoid brittle CSS utility classes (`.btn-primary.css-1x2y`) and arbitrary `waitForTimeout(ms)` sleeps—use explicit `waitForSelector(..., visible)`, network settle, or `Race()` outcomes.
-   - **Network Hygiene:** Intercept and abort non-essential assets (`image`, `font`, `media`, analytics trackers) during bulk browser extraction to cut latency and bandwidth.
+   - **Network Hygiene & Concurrency:** Intercept and abort non-essential assets (`image`, `font`, `media`, analytics trackers) during bulk browser extraction to cut latency and bandwidth; bound concurrent browser pages cleanly (e.g., `p-limit` / semaphore pool `<= 3` tabs) instead of unbounded Promise fan-out.
    - **First-Run AI -> Deterministic Replay:** Use visual/a11y reasoning on the first page to validate selectors or workflow blocks, then replay deterministically across remaining pages (`--run-with` deterministic mode).
    - **Traces on Failure:** Capture a screenshot or trace artifact under `.research/<run-id>/` when an interaction or extraction step fails.
 5. **Strategy D — Hybrid Map + Batch:**

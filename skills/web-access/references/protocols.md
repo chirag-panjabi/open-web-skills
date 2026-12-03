@@ -21,6 +21,8 @@ Parse `github.com/{owner}/{repo}` into API calls (clean JSON, zero HTML boilerpl
 2. **Layer 1 (Skim):** Fetch via `WebFetch` (or `defuddle`). Inspect H1–H3 headings and lead paragraphs. If irrelevant -> abandon URL immediately.
 3. **Layer 2 (Targeted Section):** If relevant, extract only the matching anchor/section (target ~200–600 tokens) and strip nav, footer, cookie banners, sidebars, ads, and share widgets.
 4. **Layer 3 (Full Stripped Fetch):** Extract main body up to ~2,000 tokens; save larger outputs to `.research/<run-id>/` and read via bounded search/slices.
+   - **Strip:** navigation menus, breadcrumbs, cookie/GDPR banners, `"Related articles"` blocks, footer boilerplate, social share widgets, and ads.
+   - **Keep:** main article/docs prose, fenced code blocks, data tables, and numbered procedures.
 5. **Layer 4 (Browser Fallback — Last Resort):** Escalate to headless browser (`agent-browser` / Playwright) ONLY when static fetch triggers SPA or incomplete-body heuristics:
    - Non-error response with `< 500` characters of readable text
    - `<noscript>` JS-required notice
@@ -36,6 +38,7 @@ Before searching:
 - Strip filler phrasing (`"how do I"`, `"what is the"`, `"can you explain"`).
 - Add explicit language/framework/version/year anchors when freshness or code context matters.
 - Watch for keyword traps: literal ages/numbers (`"42 year old"`), single common nouns (`"coffee"`), or tutorial-shaped queries when seeking community experience.
+- **Query-Length & Privacy Hygiene:** Trim overly long queries at a word boundary for length-limited search APIs (e.g., Brave ~600 chars / 75 words). For sensitive/internal queries, select a single provider explicitly (`--provider`) or self-hosted SearXNG rather than broadcasting across multiple external APIs.
 
 ### Step B: 8-Intent Provider Routing (When Tier 1 Keys Exist)
 | Intent | Examples | Preferred Tier-0 / Docs | Preferred Tier-1 Provider |

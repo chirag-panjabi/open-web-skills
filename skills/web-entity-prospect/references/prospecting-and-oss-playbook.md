@@ -2,7 +2,7 @@
 
 ## 1. Four Prospecting Branches & Qualification
 
-Select the branch matching the user's motion before building a candidate list (source ~2x candidates to allow strict qualification culling):
+Select the branch matching the user's motion before building a candidate list (source **2–3x candidates** to allow strict qualification culling; default target counts: **25** for SaaS/B2B, **15** for Local SMB):
 
 | Branch | Target | Qualification Signals | Primary Tier-0 / Public Sources |
 |---|---|---|---|
@@ -11,8 +11,8 @@ Select the branch matching the user's motion before building a candidate list (s
 | **Local SMB** | Clinics, shops, agencies, restaurants | Active business + website status + location + published contact channel | Official business websites, public maps/directories (read-only lookup, no bulk scraping) |
 | **Demand-Signal** | First customers / design partners / beta users | Cited public proof of active pain/timing signal (not just firmographics) | Public forums, GitHub issues, community threads, product reviews |
 
-### Scoring Rubrics
-- **SaaS / B2B / Local SMB:** Classify each lead as **`Hot`** (strong ICP + clear trigger + verified business contact), **`Warm`** (ICP fit + softer signal), **`Cold`** (loose fit or unverified contact), or **`Skip`** (disqualifier hit). Highlight top 3–5 `Hot` targets with 1-sentence outreach rationale.
+### Scoring Rubrics & Email Hygiene
+- **SaaS / B2B / Local SMB:** Classify each lead as **`Hot`** (strong ICP + clear trigger + verified business contact), **`Warm`** (ICP fit + softer signal), **`Cold`** (loose fit or unverified contact), or **`Skip`** (disqualifier hit). Calibrate ratios cleanly (~20% `Hot`, ~30% `Warm`), verify email deliverability when contact verification tools are configured (never ship bounced/risky emails), and end with **"Top outreach targets"** (top 3–5 `Hot` leads with 1-sentence outreach rationale).
 - **Demand-Signal:** Score 0–100 on pain intensity + recency + evidence specificity, always pairing every score with its verbatim cited public URL.
 
 ---

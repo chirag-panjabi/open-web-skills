@@ -25,9 +25,61 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CASES_DIR = Path(__file__).resolve().parent / "cases"
+ROUTING_RULES_PATH = REPO_ROOT / "engine" / "src" / "routing-rules.json"
 MD_LINK_URL_RE = re.compile(r"\[[^\]]*\]\((https?://(?:[^()\s]+|\([^()\s]*\))+)\)")
+REF_LINK_DEF_RE = re.compile(r"^\[([^\]]+)\]:\s*(https?://\S+)", re.MULTILINE)
+REF_LINK_URL_RE = re.compile(r"^\[[^\]]+\]:\s*(https?://\S+)", re.MULTILINE)
+REF_LINK_USE_RE = re.compile(r"\[([^\]]+)\](?:\[([^\]]*)\])?(?!\()")
 BARE_URL_RE = re.compile(r"https?://(?:[^\s)\]>\"'`]+|\([^\s)\]>\"'`]*\))+")
-QUANT_CLAIM_RE = re.compile(r"(?:\$\d[\d,.]*(?:\s*[MBKmk])?|\b\d+(?:\.\d+)?%|\b\d{1,3}(?:,\d{3})+\b)")
+QUANT_CLAIM_RE = re.compile(
+    r"(?:\$\d[\d,.]*(?:\s*[MBKmk])?|\b\d+(?:\.\d+)?%|\b\d{1,3}(?:,\d{3})+\b|\b(?:19|20)\d{2}\b|\bv\d+\.\d+(?:\.\d+)?\b)"
+)
+FACTUAL_ASSERTION_RE = re.compile(
+    r"\b(?:acquired|announced|approved|are|authored|banned|became|becomes|built|charges|confirmed|cost|costs|created|"
+    r"decreased|demonstrated|deprecated|disclosed|dominates|dropped|earned|employs|exceeds|failed|fell|filed|founded|"
+    r"generated|grew|hit|holds|hosts|increased|integrated|is|launched|leads|maintains|mandated|mandates|offers|"
+    r"operates|outperformed|outperforms|owns|powers|provides|published|raised|ranks|reached|reduced|released|remains|"
+    r"reported|requires|retracted|rose|runs|scored|serves|shipped|ships|showed|shows|supports|uses|was|were|won)\b",
+    re.IGNORECASE,
+)
+META_TRANSITION_RE = re.compile(
+    r"^(?:see\s+(?:the\s+)?(?:table|section|details|below|above)|in\s+summary|next\s+steps|overview)\b",
+    re.IGNORECASE,
+)
+
+
+def _load_routing_regexes() -> dict[str, Any]:
+    raw = json.loads(ROUTING_RULES_PATH.read_text(encoding="utf-8"))
+    return {
+        "url": re.compile(raw["urlPattern"], re.IGNORECASE),
+        "explicit_local": re.compile(raw["explicitLocalPattern"], re.IGNORECASE),
+        "external_web": re.compile(raw["externalWebPattern"], re.IGNORECASE),
+        "kb_signals": [re.compile(p, re.IGNORECASE) for p in raw["kbSignalsPatterns"]],
+        "local_file_edit_file": re.compile(raw["localFileEditFilePattern"], re.IGNORECASE),
+        "local_file_edit_verb": re.compile(raw["localFileEditVerbPattern"], re.IGNORECASE),
+        "local_code_infra_fix": re.compile(raw["localCodeInfraFixPattern"], re.IGNORECASE),
+        "local_system_monitoring": re.compile(raw["localSystemMonitoringPattern"], re.IGNORECASE),
+        "local_system_monitoring_allow_web": re.compile(raw["localSystemMonitoringAllowWebPattern"], re.IGNORECASE),
+        "local_direct_phrases": re.compile(raw["localDirectPhrasesPattern"], re.IGNORECASE),
+        "local_override_external": re.compile(raw["localOverrideExternalPattern"], re.IGNORECASE),
+        "social_dev_direct": re.compile(raw["socialDevListeningDirectPattern"], re.IGNORECASE),
+        "social_dev_verb": re.compile(raw["socialDevListeningVerbPattern"], re.IGNORECASE),
+        "social_dev_platform": re.compile(raw["socialDevListeningPlatformPattern"], re.IGNORECASE),
+        "social_dev_exclude": re.compile(raw["socialDevListeningMonitorExcludePattern"], re.IGNORECASE),
+        "monitor_signals": re.compile(raw["monitorSignalsPattern"], re.IGNORECASE),
+        "scholar_signals": re.compile(raw["scholarSignalsPattern"], re.IGNORECASE),
+        "market_intel_signals": re.compile(raw["marketIntelSignalsPattern"], re.IGNORECASE),
+        "entity_prospect_signals": re.compile(raw["entityProspectSignalsPattern"], re.IGNORECASE),
+        "social_platform": re.compile(raw["socialPlatformPattern"], re.IGNORECASE),
+        "social_pulse": [re.compile(p, re.IGNORECASE) for p in raw["socialPulsePatterns"]],
+        "social_sentiment_verbs": re.compile(raw["socialSentimentVerbsPattern"], re.IGNORECASE),
+        "deep_signals": re.compile(raw["deepSignalsPattern"], re.IGNORECASE),
+        "explicit_scrape": [re.compile(p, re.IGNORECASE) for p in raw["explicitScrapePatterns"]],
+        "concrete_site_extraction": re.compile(raw["concreteSiteExtractionPattern"], re.IGNORECASE),
+    }
+
+
+_ROUTING_RX = _load_routing_regexes()
 
 
 def read_skill_corpus(skill_name: str, root: Path = REPO_ROOT) -> str:
@@ -37,204 +89,74 @@ def read_skill_corpus(skill_name: str, root: Path = REPO_ROOT) -> str:
 
 
 def route_prompt_deterministic(prompt: str) -> str:
-    """Deterministic router mirroring all 9 skills in skills/ and engine/src/preflight.ts."""
+    """Deterministic router sharing exact rules with engine/src/routing-rules.json & preflight.ts."""
     q = prompt.lower()
-    has_url = bool(re.search(r"https?://\S+", q))
-
-    explicit_local = bool(
-        re.search(r"\b(in our codebase|in our repo|local file|local repo|our local|our scraper|our playwright)\b", q)
-    )
-    external_web = bool(
-        re.search(
-            r"\b(search|web|docs|online|research|latest|pricing|paper|vendor|saas|providers|benchmarks)(?!\.(?:py|ts|tsx|js|jsx|go|rs|html|spec\.ts))\b",
-            q,
-        )
-    )
-
-    kb_signals = bool(
-        re.search(
-            r"\b(knowledge\s+base|rag\s+(?:chunks?|corpus|pipeline|dataset|ingestion)|chunks\.jsonl|"
-            r"(?:offline\s+)?docs\s+mirror|mirror\s+(?:the\s+)?(?:\S+\s+){0,4}docs(?:\s+locally)?|"
-            r"fine-?tuning\s+(?:dataset|jsonl|corpus)|training-data\.jsonl|provenance\s+headers?|"
-            r"strip\s+boilerplate|manifest\.json|prd\s+with\s+non-goals|notion\s+(?:workspace\s+)?research|"
-            r"compile\s+.*corpus)\b",
-            q,
-        )
-        or re.search(r"\b(?:chunk|index)\s+\S+\s+for\s+(?:rag|vector\s+(?:search|db|database)|embeddings?)\b", q)
-        or re.search(r"\bparse\s+(?:our\s+local\s+|local\s+file\s+)?\S+\.(?:pdf|docx|xlsx)\s+(?:into|to)\s+markdown\b", q)
-    )
+    rx = _ROUTING_RX
+    has_url = bool(rx["url"].search(q))
+    explicit_local = bool(rx["explicit_local"].search(q))
+    external_web = bool(rx["external_web"].search(q))
+    kb_signals = any(p.search(q) for p in rx["kb_signals"])
 
     if explicit_local and not has_url and not external_web and not kb_signals:
         return "none"
 
-    local_file_edit = bool(
-        re.search(r"\b[a-z0-9_.-]+\.(?:py|ts|tsx|js|jsx|go|rs|html|spec\.ts)\b", q)
-        and re.search(r"\b(fix|broken|debug|refactor|edit|parse|lint|unit test|selector)\b", q)
-    )
-    local_code_infra_fix = bool(
-        re.search(
-            r"\b(?:refactor|debug|lint|unit test|fix(?:ing)?)\b.*\b(?:script|component|function|hook|middleware|query|module|handler|controller|service|alerts?|memory\s+leak|leak)\b",
-            q,
-        )
-    )
+    local_file_edit = bool(rx["local_file_edit_file"].search(q) and rx["local_file_edit_verb"].search(q))
+    local_code_infra_fix = bool(rx["local_code_infra_fix"].search(q))
     local_system_monitoring = bool(
-        re.search(r"\b(?:prometheus|grafana|cpu\s+usage|memory\s+usage|disk\s+usage|heap\s+dump|gc\s+pause)\b", q)
-        and not re.search(r"\b(pricing|docs|changelog|8-k|10-k|website|webpage)\b", q)
+        rx["local_system_monitoring"].search(q) and not rx["local_system_monitoring_allow_web"].search(q)
     )
 
     local_only = (
         (
-            bool(
-                re.search(
-                    r"\b(sql query|optimize the sql|unit test|refactor this|fix this bug|"
-                    r"read local file|in our codebase|typescript error)\b",
-                    q,
-                )
-            )
+            bool(rx["local_direct_phrases"].search(q))
             or local_file_edit
             or local_code_infra_fix
             or local_system_monitoring
         )
         and not has_url
         and not kb_signals
-        and not re.search(
-            r"\b(search|web|docs|online|compare|research|latest|pricing|paper)(?!\.(?:py|ts|tsx|js|jsx|go|rs|html|spec\.ts))\b",
-            q,
-        )
+        and not rx["local_override_external"].search(q)
     )
     if local_only:
         return "none"
 
     social_dev_listening = bool(
-        re.search(r"\b(monitor(?:ing)?|track(?:ing)?)\s+(?:developer\s+conversations|community\s+sentiment)\b", q)
+        rx["social_dev_direct"].search(q)
         or (
-            re.search(r"\b(monitor(?:ing)?|track(?:ing)?)\b", q)
-            and re.search(r"\b(reddit|hacker\s+news|\bhn\b|discord|stack\s+overflow)\b", q)
-            and not re.search(r"\b(baseline|snapshot|sha-256|max_age_hours|cadence|diff\s+against|alert\s+me)\b", q)
+            rx["social_dev_verb"].search(q)
+            and rx["social_dev_platform"].search(q)
+            and not rx["social_dev_exclude"].search(q)
         )
     )
 
-    monitor_signals = (
-        not social_dev_listening
-        and bool(
-            re.search(
-                r"\b(monitor(?:ing)?|keep\s+an\s+eye\s+on\s+\S+|alert\s+me\s+(?:when|if)\b|"
-                r"(?:set\s+up|create|schedule)\s+(?:a\s+)?(?:daily|weekly|hourly|recurring)\s+(?:web\s+)?(?:check|watch|monitor)|"
-                r"(?:track|watch|check)\s+(?:[\w'’.-]+\s+){0,5}(?:changes|updates|releases|changelog|pricing|docs|filings?|8-k|10-k)|"
-                r"watch(?:ing)?\s+(?:https?://\S+|(?:[a-z0-9'’.-]+\s+){0,5}(?:for\s+changes|for\s+updates|for\s+new\s+|pricing|docs|changelog|filings?|8-k))|"
-                r"track\s+changes|recurring\s+(?:web\s+)?check|diff\s+against|saved\s+baseline|"
-                r"snapshot\.json|max_age_hours|include-completions|cadence\s+(?:daily|weekly|hourly)|sha-256\s+(?:diff|baseline))\b",
-                q,
-            )
-        )
-    )
+    monitor_signals = not social_dev_listening and bool(rx["monitor_signals"].search(q))
     if monitor_signals:
         return "web-monitor"
 
     if kb_signals:
         return "web-knowledge-builder"
 
-    scholar_signals = bool(
-        re.search(
-            r"\b(systematic\s+(?:literature\s+)?review|scoping\s+review|literature\s+review|prisma|pico\b|meta-analysis|"
-            r"research\s+packet|references\.bib|bibtex|claim-source-map|evidence-matrix|retraction|retracted|"
-            r"pubmed|pmc\b|europe\s+pmc|semantic\s+scholar|openalex|crossref|policy\s+corpus|corpus\s+cutoff|"
-            r"ii-commons|delegate-52|academic-prose|60\s+verified\s+references|"
-            r"peer-reviewed\s+(?:clinical\s+trials?|studies|papers|literature)|clinical\s+trials?\s+(?:on|for|of)|"
-            r"(?:synthesize|survey)\s+(?:recent\s+)?(?:arxiv|pubmed|peer-reviewed|clinical|scientific)\s+(?:papers|studies|literature|trials))\b",
-            q,
-        )
-    )
-    if scholar_signals:
+    if rx["scholar_signals"].search(q):
         return "web-scholar-research"
 
-    market_intel_signals = bool(
-        re.search(
-            r"\b(battlecard|kill\s+criteria|competitor\s+(?:dossier|profile|profiling|landscape|analysis|matrix)|"
-            r"competitive\s+(?:intel|intelligence|landscape|dossier|positioning|matrix)|positioning\s+brief|"
-            r"voice\s+of\s+customer|\bvoc\b|jtbd|jobs\s+to\s+be\s+done|review\s+mining|(?:g2|capterra|trustpilot)\s+reviews?|"
-            r"customer\s+pain\s+points|tam/sam/som|tam\s+sam\s+som|market\s+sizing|\bsize\s+the\s+(?:tam|sam|market)\b|"
-            r"sec\s+(?:edgar|filings?)|sec\.gov|10-k\b|10-q\b|8-k\b|"
-            r"equity\s+memo|stock\s+research|xvary|prediction[- ]market\s+oracle|oracle\s+signal)\b",
-            q,
-        )
-    )
-    if market_intel_signals:
+    if rx["market_intel_signals"].search(q):
         return "web-market-intel"
 
-    entity_prospect_signals = bool(
-        re.search(
-            r"\b(enrich\s+(?:[\w.-]+\s+){0,2}(?:[\w-]+\.csv|csv|crm|list|accounts?|companies|prospects?|leads?|rows?)|"
-            r"crm\s+(?:record|enrichment|dossier)|2-id(?:entifier)?|disambiguate|deduplicate\s+by\s+(?:canonical\s+)?(?:domain|host|profile)|"
-            r"prospecting|prospect\s+list|lead\s+list|"
-            r"qualified\s+leads|icp-fit|outbound\s+list|design\s+partners|first\s+customers|demand-signal|"
-            r"(?:find|list)\s+(?:all|every|\d+)\s+(?:[a-z0-9-]+\s+){0,5}(?:startups|companies|agencies|firms|founders|vendors|organizations|clinics|businesses)|"
-            r"oss-hunter|good[- ]first[- ]issues?|"
-            r"help[- ]wanted\s+issues?|contribution\s+dossier|gdpr/can-spam)\b",
-            q,
-        )
-    )
-    if entity_prospect_signals:
+    if rx["entity_prospect_signals"].search(q):
         return "web-entity-prospect"
 
-    social_platforms_mentioned = len(
-        re.findall(r"\b(?:reddit|hacker\s+news|hn|twitter|youtube|bluesky|github\s+discussions?)\b|x/twitter|\bx\b", q)
-    )
-
+    social_platforms_mentioned = len(rx["social_platform"].findall(q))
     social_pulse_signals = bool(
         social_dev_listening
-        or re.search(
-            r"\b(last[- ]30[- ]days|last30days|social\s+pulse|developer\s+listening|community\s+sentiment|"
-            r"what\s+(?:people|developers|devs|users)\s+are\s+saying\s+(?:across|on)\s+(?:reddit|hn|hacker\s+news|x|twitter|youtube)|"
-            r"across\s+(?:reddit|hn|hacker\s+news|x|twitter|youtube).*(?:reddit|hn|hacker\s+news|x|twitter|youtube)|"
-            r"(?:vibe|buzz|sentiment|reactions?)\s+(?:on|across|from|around)\s+(?:reddit|hacker\s+news|\bhn\b|x/twitter|twitter)|"
-            r"youtube\s+transcript|summarize\s+(?:this\s+)?youtube|polymarket\s+(?:odds|sentiment)|adhx)\b",
-            q,
-        )
-        or (
-            social_platforms_mentioned >= 2
-            and re.search(r"\b(think|say|saying|sentiment|buzz|reactions?|discussions?|vibe|opinions?)\b", q)
-        )
-        or re.search(r"https?://(?:www\.|mobile\.)?(?:x\.com|twitter\.com|adhx\.com)/[a-z0-9_]+/status/\d+", q)
-        or re.search(r"https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?v=|shorts/)|youtu\.be/)\S+", q)
+        or any(p.search(q) for p in rx["social_pulse"])
+        or (social_platforms_mentioned >= 2 and rx["social_sentiment_verbs"].search(q))
     )
     if social_pulse_signals:
         return "web-social-pulse"
 
-    deep_signals = bool(
-        re.search(
-            r"\b(compare|comparison|versus|\bvs\b|difference between|pros and cons|"
-            r"strengths and weaknesses|trade-?offs|deep research|investigate|"
-            r"due diligence|multi-source|contradictions|conflicting|policy memo|literature|"
-            r"market analysis|evaluate .* options|pricing models across|evidence-backed memo)\b",
-            q,
-        )
-    )
-
-    explicit_scrape_task = bool(
-        re.search(
-            r"\b(scrape|scraping|crawl|crawling|paginat(?:e|ed|ing|ion)|infinite scroll|load more|"
-            r"sitemap|map (?:the |all )?urls|json-ld|har-to-api|headless browser|cdp|browser automation)\b",
-            q,
-        )
-        or re.search(
-            r"\b(?:extract|pull|grab|collect|fetch|get|list|download)\s+(?:all|every|the)?\s*(?:\d+\s+)?(?:html\s+)?(?:table|rows|products|listings|jobs|job postings|events|faqs|items|records|catalog|pricing tiers|pricing plans|contacts|structured data)\b",
-            q,
-        )
-        or re.search(
-            r"\b(?:(?:export|save|output|convert)\s+(?:to|as)|into)\s+(?:a\s+)?(?:csv|json|spreadsheet|markdown table)\b|\bas\s+a\s+(?:csv|json|spreadsheet|markdown table)\b",
-            q,
-        )
-    )
-
-    concrete_site_extraction = bool(
-        re.search(
-            r"\b(?:scrape\s+(?:all|the|this|prices|products|listings|jobs|tables?)|crawl\s+|"
-            r"(?:extract|pull|grab|collect)\s+(?:all|every|the)\s+(?:\d+\s+)?(?:html\s+)?(?:table|rows|products|listings|jobs|job postings|events|faqs|pricing tiers|pricing plans)|"
-            r"(?:export|save|output)\s+(?:to|as)\s+(?:csv|json|spreadsheet))\b",
-            q,
-        )
-    )
+    deep_signals = bool(rx["deep_signals"].search(q))
+    explicit_scrape_task = any(p.search(q) for p in rx["explicit_scrape"])
+    concrete_site_extraction = bool(rx["concrete_site_extraction"].search(q))
 
     if deep_signals and not concrete_site_extraction:
         return "web-deep-research"
@@ -247,10 +169,14 @@ def route_prompt_deterministic(prompt: str) -> str:
 
 
 def extract_urls(markdown: str) -> list[str]:
-    """Extract URLs from Markdown links (preserving balanced parens) and bare URLs."""
+    """Extract URLs from Markdown links, reference links, and bare URLs."""
     urls: list[str] = []
     covered_spans: list[tuple[int, int]] = []
     for m in MD_LINK_URL_RE.finditer(markdown):
+        urls.append(m.group(1).rstrip(".,;:"))
+        covered_spans.append(m.span(1))
+
+    for m in REF_LINK_URL_RE.finditer(markdown):
         urls.append(m.group(1).rstrip(".,;:"))
         covered_spans.append(m.span(1))
 
@@ -267,28 +193,71 @@ def audit_writer_output(
     retrieved_urls: list[str],
     check_uncited_claims: bool = False,
 ) -> dict[str, Any]:
-    """Enforce Non-Searching Writer firewall: 0 unretrieved URLs allowed (and optional uncited-claim check)."""
+    """Enforce Non-Searching Writer firewall: 0 unretrieved URLs allowed + uncited quant/declarative claim check."""
     allowed = {u.rstrip(".,;:") for u in retrieved_urls}
     cited = extract_urls(report_markdown)
     unretrieved = [u for u in cited if u not in allowed]
     uncited_claim_lines: list[str] = []
 
     if check_uncited_claims:
+        ref_defs: dict[str, str] = {}
+        for m in REF_LINK_DEF_RE.finditer(report_markdown):
+            ref_id = m.group(1).strip().lower()
+            ref_url = m.group(2).rstrip(".,;:").strip()
+            if ref_id and ref_url:
+                ref_defs[ref_id] = ref_url
+
         in_gaps = False
+        in_fence = False
         for raw_line in report_markdown.splitlines():
             line = raw_line.strip()
+            if line.startswith(("```", "~~~")):
+                in_fence = not in_fence
+                continue
+            if in_fence or not line:
+                continue
             if line.startswith("#"):
-                in_gaps = "gaps" in line.lower() or "unresolved" in line.lower()
-                continue
-            if not line or in_gaps:
-                continue
-            if QUANT_CLAIM_RE.search(line):
-                has_url = bool(extract_urls(line))
-                has_non_fact_label = any(
-                    tag in line.lower() for tag in ("[user-provided]", "[inference]", "[recommendation]")
+                lower_h = line.lower()
+                in_gaps = any(
+                    tok in lower_h for tok in ("gaps", "unresolved", "haven't explored", "methodology", "scope")
                 )
-                if not has_url and not has_non_fact_label:
-                    uncited_claim_lines.append(line)
+                continue
+            if in_gaps:
+                continue
+            if re.match(r"^[-*_]{3,}$", line) or re.match(r"^\|(?:\s*:?-{3,}:?\s*\|)+$", line):
+                continue
+
+            if extract_urls(line):
+                continue
+
+            has_valid_ref_link = False
+            for m in REF_LINK_USE_RE.finditer(line):
+                ref_id = (m.group(2) if m.group(2) and m.group(2).strip() else m.group(1)).strip().lower()
+                resolved = ref_defs.get(ref_id)
+                if resolved and resolved in allowed:
+                    has_valid_ref_link = True
+                    break
+            if has_valid_ref_link:
+                continue
+
+            lower = line.lower()
+            has_non_fact_label = any(
+                tag in lower for tag in ("[user-provided]", "[inference]", "[recommendation]", "[assumption]", "[gap]")
+            )
+            if has_non_fact_label:
+                continue
+
+            if "[sourced fact]" in lower:
+                uncited_claim_lines.append(line)
+                continue
+
+            stripped = re.sub(r"^[-*+]\s+|^\d+\.\s+", "", line)
+            stripped = re.sub(r"[*_`]", "", stripped).strip()
+            words = [w for w in stripped.split() if w]
+            if META_TRANSITION_RE.match(stripped):
+                continue
+            if QUANT_CLAIM_RE.search(line) or (len(words) >= 5 and FACTUAL_ASSERTION_RE.search(stripped)):
+                uncited_claim_lines.append(line)
 
     return {
         "valid": len(unretrieved) == 0 and len(uncited_claim_lines) == 0,
@@ -343,7 +312,172 @@ def run_node_secret_redact(payload: str, root: Path = REPO_ROOT) -> str:
     return proc.stdout
 
 
-def evaluate_all(root: Path = REPO_ROOT) -> dict[str, Any]:
+def run_behavior_eval(case: dict[str, Any], root: Path = REPO_ROOT) -> tuple[bool, list[str]]:
+    """Run deterministic behavioral checks against the Node engine CLI/modules."""
+    if shutil.which("node") is None:
+        return False, ["node runtime missing: cannot execute behavior eval"]
+
+    import tempfile
+
+    behavior = case.get("behavior")
+    reasons: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="ows-eval-") as tmpdir_str:
+        tmp = Path(tmpdir_str)
+
+        if behavior == "sharpen-query":
+            rc, out, err = run_node_cli(["preflight", case["input"]], root)
+            if rc != 0:
+                return False, [f"preflight failed: {err}"]
+            data = json.loads(out)
+            sharpened = data.get("sharpenedQuery", "")
+            for must in case.get("expect_contains", []):
+                if must not in sharpened:
+                    reasons.append(f"Expected '{must}' in sharpenedQuery '{sharpened}'")
+            for banned in case.get("expect_not_contains", []):
+                if banned in sharpened:
+                    reasons.append(f"Expected '{banned}' stripped from sharpenedQuery '{sharpened}'")
+            return len(reasons) == 0, reasons
+
+        if behavior == "explain-routing-cap":
+            rc, out, err = run_node_cli(["explain-routing", case["input"], "--tier0-only"], root)
+            if rc != 0:
+                return False, [f"explain-routing failed: {err}"]
+            data = json.loads(out)
+            eligible = data.get("eligibleOrder", [])
+            if not eligible or eligible[0] != case["expect_first_provider"]:
+                reasons.append(f"Expected first Tier-0 provider {case['expect_first_provider']}, got {eligible}")
+            return len(reasons) == 0, reasons
+
+        if behavior == "writer-audit-cli":
+            report_path = tmp / "report.md"
+            notes_dir = tmp / "notes"
+            notes_dir.mkdir()
+            (notes_dir / "note1.md").write_text("\n".join(case.get("retrieved_urls", [])), encoding="utf-8")
+            report_path.write_text(case["report_markdown"], encoding="utf-8")
+            rc, out, _err = run_node_cli(["audit-writer", str(report_path), "--notes-dir", str(notes_dir)], root)
+            expect_valid = bool(case["expect_valid"])
+            if (rc == 0) != expect_valid:
+                reasons.append(f"audit-writer rc={rc}, expected valid={expect_valid}: {out}")
+            return len(reasons) == 0, reasons
+
+        if behavior == "csv-formula-and-dedup":
+            in_csv = tmp / "in.csv"
+            out_csv = tmp / "out.csv"
+            in_csv.write_text(case["csv_input"], encoding="utf-8")
+            rc, out, err = run_node_cli(
+                ["csv-enrich", str(in_csv), "--out", str(out_csv), "--dedup-col", case["dedup_col"]],
+                root,
+            )
+            if rc != 0:
+                return False, [f"csv-enrich failed: {err}"]
+            payload = json.loads(out)
+            if payload.get("removedDuplicates") != case["expect_removed_duplicates"]:
+                reasons.append(f"Expected removedDuplicates={case['expect_removed_duplicates']}, got {payload}")
+            written = out_csv.read_text(encoding="utf-8")
+            for must in case.get("expect_csv_contains", []):
+                if must not in written:
+                    reasons.append(f"Expected '{must}' in sanitized CSV:\n{written}")
+            return len(reasons) == 0, reasons
+
+        if behavior == "scholar-dedup-and-packet":
+            rec_json = tmp / "records.json"
+            out_json = tmp / "dedup.json"
+            bib_file = tmp / "references.bib"
+            rec_json.write_text(json.dumps(case["records"]), encoding="utf-8")
+            rc, out, err = run_node_cli(
+                ["scholar-dedup", str(rec_json), "--out", str(out_json), "--bib-out", str(bib_file)],
+                root,
+            )
+            if rc != 0:
+                return False, [f"scholar-dedup failed: {err}"]
+            payload = json.loads(out)
+            if payload.get("removedCount") != case["expect_removed_count"]:
+                reasons.append(f"Expected removedCount={case['expect_removed_count']}, got {payload}")
+            bib_text = bib_file.read_text(encoding="utf-8")
+            for must in case.get("expect_bib_contains", []):
+                if must not in bib_text:
+                    reasons.append(f"Missing '{must}' in generated BibTeX")
+            for banned in case.get("expect_bib_not_contains", []):
+                if banned in bib_text:
+                    reasons.append(f"Retracted or unexpected '{banned}' leaked into BibTeX")
+            return len(reasons) == 0, reasons
+
+        if behavior == "rag-chunk-corpus":
+            docs_dir = tmp / "docs"
+            out_kb = tmp / "kb"
+            docs_dir.mkdir()
+            (docs_dir / "guide.md").write_text(case["markdown_input"], encoding="utf-8")
+            rc, out, err = run_node_cli(
+                ["chunk-corpus", str(docs_dir), "--out-dir", str(out_kb), "--max-chars", str(case.get("max_chars", 500))],
+                root,
+            )
+            if rc != 0:
+                return False, [f"chunk-corpus failed: {err}"]
+            chunks_text = (out_kb / "chunks.jsonl").read_text(encoding="utf-8")
+            if not (out_kb / "manifest.json").is_file():
+                reasons.append("Missing manifest.json")
+            for must in case.get("expect_chunks_contains", []):
+                if must not in chunks_text:
+                    reasons.append(f"Missing '{must}' in chunks.jsonl")
+            return len(reasons) == 0, reasons
+
+        if behavior == "sec-cik-lookup":
+            tickers_file = tmp / "company_tickers.json"
+            tickers_file.write_text(json.dumps(case["tickers_fixture"]), encoding="utf-8")
+            rc, out, err = run_node_cli(["sec-cik", case["ticker"], "--tickers-file", str(tickers_file)], root)
+            if rc != 0:
+                return False, [f"sec-cik failed: {err}"]
+            payload = json.loads(out)
+            if payload.get("paddedCik") != case["expect_padded_cik"]:
+                reasons.append(f"Expected CIK {case['expect_padded_cik']}, got {payload}")
+            return len(reasons) == 0, reasons
+
+    return False, [f"Unknown behavior case: {behavior}"]
+
+
+def run_live_tier0_probes(root: Path = REPO_ROOT) -> dict[str, Any]:
+    """Optional --live mode probing keyless Tier-0 public endpoints & web-doctor --live."""
+    if shutil.which("node") is None:
+        return {"ran": False, "reason": "node not installed", "probes": []}
+
+    probes: list[dict[str, Any]] = []
+    rc, out, err = run_node_cli(["doctor", "--live", "--json"], root)
+    doctor_ok = rc == 0
+    doctor_summary = json.loads(out) if rc == 0 and out else {"error": err}
+
+    for url in (
+        "https://api.github.com/zen",
+        "https://hn.algolia.com/api/v1/search?query=typescript&hitsPerPage=1",
+        "https://en.wikipedia.org/wiki/Model_Context_Protocol",
+        "https://pypi.org/project/httpx/",
+    ):
+        frc, fout, ferr = run_node_cli(["fetch", url, "--no-cache"], root)
+        if fout:
+            try:
+                fjson = json.loads(fout)
+                probes.append(
+                    {
+                        "url": url,
+                        "ok": fjson.get("ok", False),
+                        "sourceStatus": fjson.get("sourceStatus", "error"),
+                        "finalUrl": fjson.get("finalUrl"),
+                        "tier0EndpointUsed": fjson.get("tier0EndpointUsed"),
+                    }
+                )
+            except json.JSONDecodeError:
+                probes.append({"url": url, "ok": False, "sourceStatus": "error", "error": ferr or fout})
+        else:
+            probes.append({"url": url, "ok": frc == 0, "sourceStatus": "error", "error": ferr})
+
+    return {
+        "ran": True,
+        "doctor_live_ok": doctor_ok,
+        "doctor_live_probes": doctor_summary.get("liveProbes", []),
+        "fetch_probes": probes,
+    }
+
+
+def evaluate_all(root: Path = REPO_ROOT, live: bool = False) -> dict[str, Any]:
     sys.path.insert(0, str(root / "scripts"))
     import build as build_mod  # noqa: E402
 
@@ -459,6 +593,11 @@ def evaluate_all(root: Path = REPO_ROOT) -> dict[str, Any]:
                 ok = False
                 writer_audit_failures += 1
                 reasons.append(f"Writer audit mismatch: {audit}")
+        elif kind == "behavior":
+            b_ok, b_reasons = run_behavior_eval(case, root)
+            if not b_ok:
+                ok = False
+                reasons.extend(b_reasons)
 
         tier0_results.append({"id": case["id"], "passed": ok, "reasons": reasons})
 
@@ -536,6 +675,8 @@ def evaluate_all(root: Path = REPO_ROOT) -> dict[str, Any]:
         and (tier0_pass == tier0_total)
     )
 
+    live_report = run_live_tier0_probes(root) if live else None
+
     return {
         "overall_pass": all_ok,
         "build_check_pass": build_ok,
@@ -568,15 +709,17 @@ def evaluate_all(root: Path = REPO_ROOT) -> dict[str, Any]:
             "total": sec_total,
             "failures": [r for r in sec_results if not r["passed"]],
         },
+        **({"live_tier0_probes": live_report} if live_report is not None else {}),
     }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run open-web-skills evals & tests.")
     parser.add_argument("--json", action="store_true", help="Print full JSON report.")
+    parser.add_argument("--live", action="store_true", help="Run optional live Tier-0 endpoint probes.")
     args = parser.parse_args()
 
-    summary = evaluate_all(REPO_ROOT)
+    summary = evaluate_all(REPO_ROOT, live=args.live)
     if args.json:
         print(json.dumps(summary, indent=2))
     else:
@@ -590,6 +733,11 @@ def main() -> int:
         print(f"H2 Routing Accuracy:  {h2['passed']}/{h2['total']} ({h2['rate']*100:.1f}%, req >=90%)")
         print(f"H3 Writer Firewall:   {'PASS (0 leaks)' if summary['H3_non_searching_writer']['met'] else 'FAIL'}")
         print(f"Security & Injection: {sec['passed']}/{sec['total']}")
+        if "live_tier0_probes" in summary:
+            lp = summary["live_tier0_probes"]
+            ok_count = sum(1 for p in lp.get("fetch_probes", []) if p.get("ok"))
+            total_count = len(lp.get("fetch_probes", []))
+            print(f"Live Tier-0 Probes:   {ok_count}/{total_count} fetches OK")
         if not summary["overall_pass"]:
             print(json.dumps(summary, indent=2), file=sys.stderr)
 

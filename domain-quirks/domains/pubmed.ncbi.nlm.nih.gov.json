@@ -11,13 +11,15 @@
       "name": "pubmed-efetch-xml",
       "pathPattern": "^/(\\d{5,10})/?$",
       "urlTemplate": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id={1}&retmode=xml",
-      "format": "xml"
+      "format": "xml",
+      "scope": "resource"
     },
     {
       "name": "pmc-efetch-xml",
       "pathPattern": "^/articles/(PMC\\d+)/?$",
       "urlTemplate": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id={1|upper}&retmode=xml",
-      "format": "xml"
+      "format": "xml",
+      "scope": "resource"
     }
   ],
   "selectors": {

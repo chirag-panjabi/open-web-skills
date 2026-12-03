@@ -681,6 +681,83 @@
       "expected_skill": "web-knowledge-builder",
       "expected_rigor": "standard",
       "category": "boundary-kb-local-pdf"
+    },
+    {
+      "id": "route-98-paraphrase-scrape-product-prices",
+      "prompt": "Pull all product prices from https://shop.example.com",
+      "expected_skill": "web-scrape-extract",
+      "expected_rigor": "standard",
+      "category": "paraphrase-scrape"
+    },
+    {
+      "id": "route-99-paraphrase-entity-find-startups-city",
+      "prompt": "Find AI startups in Austin",
+      "expected_skill": "web-entity-prospect",
+      "expected_rigor": "standard",
+      "category": "paraphrase-entity"
+    },
+    {
+      "id": "route-100-paraphrase-social-hn-saying",
+      "prompt": "What is HN saying about Deno 2?",
+      "expected_skill": "web-social-pulse",
+      "expected_rigor": "standard",
+      "category": "paraphrase-social"
+    },
+    {
+      "id": "route-101-paraphrase-kb-turn-into-rag",
+      "prompt": "Turn https://docs.example.com into a RAG corpus",
+      "expected_skill": "web-knowledge-builder",
+      "expected_rigor": "standard",
+      "category": "paraphrase-kb"
+    },
+    {
+      "id": "route-102-paraphrase-monitor-check-if-changed",
+      "prompt": "Check if https://example.com/pricing has changed",
+      "expected_skill": "web-monitor",
+      "expected_rigor": "quick",
+      "category": "paraphrase-monitor"
+    },
+    {
+      "id": "route-103-paraphrase-scholar-lit-search",
+      "prompt": "Run a literature search on PubMed for GLP-1 trials",
+      "expected_skill": "web-scholar-research",
+      "expected_rigor": "exhaustive",
+      "category": "paraphrase-scholar"
+    },
+    {
+      "id": "route-104-paraphrase-market-competitor-pricing",
+      "prompt": "Analyze competitor pricing for Linear vs Jira",
+      "expected_skill": "web-market-intel",
+      "expected_rigor": "deep",
+      "category": "paraphrase-market"
+    },
+    {
+      "id": "route-105-paraphrase-scrape-pricing-table",
+      "prompt": "Extract the pricing table from https://example.com/pricing",
+      "expected_skill": "web-scrape-extract",
+      "expected_rigor": "standard",
+      "category": "paraphrase-scrape"
+    },
+    {
+      "id": "route-106-paraphrase-social-reddit-saying",
+      "prompt": "What are people on Reddit saying about Cursor?",
+      "expected_skill": "web-social-pulse",
+      "expected_rigor": "standard",
+      "category": "paraphrase-social"
+    },
+    {
+      "id": "route-107-paraphrase-scholar-find-papers",
+      "prompt": "Find papers on RAG hallucination mitigation",
+      "expected_skill": "web-scholar-research",
+      "expected_rigor": "deep",
+      "category": "paraphrase-scholar"
+    },
+    {
+      "id": "route-108-paraphrase-market-check-sec-10k",
+      "prompt": "Check SEC 10-K for Microsoft",
+      "expected_skill": "web-market-intel",
+      "expected_rigor": "deep",
+      "category": "paraphrase-market"
     }
   ]
 }

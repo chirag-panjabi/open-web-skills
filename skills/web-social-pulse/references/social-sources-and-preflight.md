@@ -37,8 +37,9 @@ Before searching social platforms, resolve the exact handles and communities so 
 | **YouTube Transcripts** | `yt-dlp --skip-download --write-auto-sub --sub-lang en` (or locally installed `youtube-transcript-api`) | Inspect transcript text + video metadata under `.research/<run-id>/`. Do not auto-install unpinned Python/npm tools without user consent. |
 | **Polymarket** | Public Gamma/CLOB endpoints (`gamma-api.polymarket.com`) | Prefer structural/long-term markets over near-term noise; report `%` odds with retrieval timestamp. |
 | **Bluesky / dev.to / Stack Overflow** | Public ATProto/dev.to/StackExchange APIs or native `WebSearch` | Great zero-key practitioner signal when Reddit or X is throttled. |
+| **Regional Tech Forums** | Public `v2ex` / `juejin` / `xiaohongshu` search when non-Latin query targets Chinese/regional dev communities | Disclose language/platform coverage explicitly. |
 
-- **Recency Window Guard:** Enforce the requested window (default: **last 30 days**) by checking post/comment timestamps; never pass off multi-year-old threads as current pulse without marking them `[stale / outside window]`.
+- **Recency Window & Ranking Heuristic:** Enforce the requested window (default: **last 30 days**) by checking post/comment timestamps; never pass off multi-year-old threads as current pulse without marking them `[stale / outside window]`. Weight retrieved items using a balanced **60% relevance + 20% recency + 20% engagement** heuristic, and inspect hiring/job-board digests (`Hiring Signals`) when assessing ecosystem traction.
 
 ### Tier 1 & Tier 2 Escalation (Only If Configured)
 - **Tier 1:** Hedged search across configured keys (`BRAVE_API_KEY`, `EXA_API_KEY`, `SERPER_API_KEY`, `TAVILY_API_KEY`, or self-hosted `SEARXNG_INSTANCE_URL`) with 2.5s timeout fallback.

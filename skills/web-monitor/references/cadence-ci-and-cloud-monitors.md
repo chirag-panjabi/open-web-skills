@@ -10,11 +10,11 @@
 
 ## 2. Zero-Key CI / Cron Diff Template (On User Request)
 
-When the user asks for an automated Tier-0 living monitor without paid SaaS fees, provide a bounded GitHub Actions or local cron recipe that:
+When the user asks for an automated Tier-0 living monitor without paid SaaS fees, start from `examples/monitor-template.yml` (or a bounded local cron recipe) that:
 1. Validates target URLs for SSRF safety (`http://`/`https://`, no loopback/RFC1918/metadata hosts).
-2. Fetches the target (via `curl`/Python/Node or `defuddle`), normalizes whitespace/dynamic tokens, extracts JSON-LD or watched fields, and compares against `.research/monitors/<slug>/snapshot.json`.
+2. Fetches the target (via `web-kit monitor check`, `curl`/Python/Node, or `defuddle`), normalizes whitespace/dynamic tokens and domain selectors, extracts JSON-LD or watched fields, and compares against `.research/monitors/<slug>/snapshot.json`.
 3. Emits a concise git diff or webhook payload only when `changed` / `new` items appear, and exits cleanly without overwriting the baseline on HTTP `429`/5xx errors.
-4. Enforces pinned action/package versions (never unpinned `latest` dist-tags).
+4. Enforces pinned action/package versions (never unpinned `latest` dist-tags) and optional `--retention-days` snapshot pruning for high-frequency monitors.
 
 ---
 
@@ -29,7 +29,7 @@ When `FIRECRAWL_API_KEY`, `TAVILY_API_KEY`, or `PARALLEL_API_KEY` is configured 
 | **`events` / `check`** | Inspect both detected changes and `--include-completions` / `--page-status` (`changed`, `new`, `removed`, `error`). Cite `basis` URLs verbatim; do not invent provenance if `basis` is absent. |
 | **`update` / `pause`** | Prefer pausing (`--state paused`) over deletion for temporary silence. |
 | **`cancel` / `delete`** | Permanent action—verify exact `monitor_id` and user intent before deleting. |
-| **Rate-Limit Backoff** | On HTTP `429`, respect capped `Retry-After` (back off once ~30s); if still throttled, stop, report `rate-limited`, and clean up half-created monitors rather than looping. |
+| **Rate-Limit Backoff & Plan Constraints** | Tier-2 cloud monitors typically enforce a minimum `5-minute` interval and may be unavailable under zero-data-retention policies. On HTTP `429`, respect capped `Retry-After` (back off once ~30s); if still throttled, stop, report `rate-limited`, and clean up half-created monitors rather than looping. |
 | **External Email Opt-In** | Remind the user if adding external alert emails that recipients must confirm opt-in before alerts fire. |
 
 ---

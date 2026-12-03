@@ -9,15 +9,17 @@
   "endpoints": [
     {
       "name": "old-reddit-thread-json",
-      "pathPattern": "^(/r/[A-Za-z0-9_]+/comments/[A-Za-z0-9]+(?:/[^?#]+)?)/?$",
+      "pathPattern": "^(/r/[A-Za-z0-9_]+/comments/[A-Za-z0-9]+(?:/(?!\\.json(?:/|$))[^/?#]+?)*)(?:/?\\.json)?/?$",
       "urlTemplate": "https://old.reddit.com{1}.json",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     },
     {
       "name": "subreddit-rss",
-      "pathPattern": "^(/r/[A-Za-z0-9_]+)/?$",
+      "pathPattern": "^(/r/[A-Za-z0-9_]+)(?:/\\.rss)?/?$",
       "urlTemplate": "https://www.reddit.com{1}/.rss",
-      "format": "rss"
+      "format": "rss",
+      "scope": "resource"
     }
   ],
   "selectors": {

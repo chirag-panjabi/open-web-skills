@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "domain": "wikipedia.org",
-  "aliases": ["en.wikipedia.org"],
+  "aliases": ["en.wikipedia.org", "en.m.wikipedia.org", "www.wikipedia.org"],
   "kind": "encyclopedia-api",
   "tier": 0,
   "prefer": ["api", "selector"],
@@ -10,14 +10,16 @@
     {
       "name": "rest-v1-summary",
       "pathPattern": "^/wiki/([^?#]+)$",
-      "urlTemplate": "https://en.wikipedia.org/api/rest_v1/page/summary/{1}",
-      "format": "json"
+      "urlTemplate": "https://{lang}.wikipedia.org/api/rest_v1/page/summary/{1}",
+      "format": "json",
+      "scope": "resource"
     },
     {
       "name": "mediawiki-extract",
       "pathPattern": "^/wiki/([^?#]+)$",
-      "urlTemplate": "https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles={1|encode}&format=json",
-      "format": "json"
+      "urlTemplate": "https://{lang}.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&titles={1|encode}&format=json",
+      "format": "json",
+      "scope": "resource"
     }
   ],
   "selectors": {

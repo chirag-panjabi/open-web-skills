@@ -3,8 +3,9 @@
 ## 1. The Non-Searching Writer Firewall
 Once research notes are gathered, the writer switches into **strict synthesis-only mode**:
 - **Zero new searches or URL fetches** during writing (if a critical gap is discovered, pause writing and return to Researcher mode for one bounded gap-fill pass first).
-- **No URL in notes = excluded:** Every checkable claim (numbers, dates, benchmarks, quotes, named positions) must trace to a retrieved URL recorded in `.research/<run-id>/notes/`. Never backfill URLs or statistics from model memory.
+- **No URL in notes = excluded:** Every checkable claim (numbers, dates, benchmarks, quotes, named positions) must trace to a retrieved URL recorded in `.research/<run-id>/notes/`. Never backfill URLs or statistics from model memory. Verify programmatically with `web-kit audit-writer <report.md> --notes-dir .research/<run-id>/notes/` when the optional engine is available.
 - **Conflict handling:** Never average conflicting numbers across sources. Present both figures with their provenance and explain why one source is stronger (e.g., primary filing vs. third-party estimate).
+- **Promote-to-Monitor Check:** If the investigation covers volatile facts (pricing pages, API deprecations, regulatory deadlines, SEC filings), close with a concise suggestion to promote key URLs into `web-monitor` for recurring diff tracking.
 
 ## 2. Structure & Finding-Stating Headings
 Unless the user requested `brief`, `table`, `json-packet`, `academic-prose`, or `battlecard`, use the **`report`** profile:

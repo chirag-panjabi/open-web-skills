@@ -110,7 +110,7 @@ class BuildValidationTests(unittest.TestCase):
         bad_recipe.write_text(
             '{"schemaVersion":"1.0.0","domain":"evil.example","aliases":[],"kind":"bad","tier":0,'
             '"prefer":["api"],"llmsTxt":null,"endpoints":[{"name":"ssrf","pathPattern":"^/$",'
-            '"urlTemplate":"http://169.254.169.254/latest/meta-data/","format":"json"}],'
+            '"urlTemplate":"http://169.254.169.254/latest/meta-data/","format":"json","scope":"bad-scope"}],'
             '"selectors":{"include":[],"exclude":[]},"headers":{"Authorization":"Bearer leak"},'
             '"notes":"bad","compliance":"bad"}\n',
             encoding="utf-8",
@@ -119,6 +119,7 @@ class BuildValidationTests(unittest.TestCase):
         self.assertFalse(ok_bad)
         self.assertTrue(any("unsafe private/loopback/metadata host" in err for err in errors_bad), errors_bad)
         self.assertTrue(any("banned secret/auth header" in err for err in errors_bad), errors_bad)
+        self.assertTrue(any("invalid scope" in err for err in errors_bad), errors_bad)
 
         bad_schema_recipe = tmp / "domain-quirks" / "domains" / "internal.example.json"
         bad_schema_recipe.write_text(

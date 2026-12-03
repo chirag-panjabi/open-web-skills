@@ -1,18 +1,31 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { main as cliMain } from "../src/cli.ts";
-import { runDoctor, runDoctorLive } from "../src/doctor.ts";
+import { runDoctor, runDoctorLive, runDoctorPostmortem } from "../src/doctor.ts";
 import { detectSpaShell, extractJsonLd, parseRetryAfterMs, safeFetch } from "../src/fetcher.ts";
-import { auditMonitorHistory, normalizeTextForHash, runMonitorCheck, validateMonitorSlug } from "../src/monitor.ts";
-import { classifyIntent, classifyQueryTraps, planTier0Targets, recommendSkill, runPreflight } from "../src/preflight.ts";
+import { htmlToMarkdown, slicePassages } from "../src/html.ts";
+import { handleMcpMessage } from "../src/mcp.ts";
+import { auditMonitorHistory, computeChangeSeverity, normalizeTextForHash, runMonitorCheck, validateMonitorSlug } from "../src/monitor.ts";
+import {
+  chunkCorpusToJsonl,
+  dedupScholarlyRecords,
+  enrichAndDedupCsv,
+  lookupSecCik,
+  sanitizeCsvCell,
+  validateScholarPacket,
+} from "../src/pipelines.ts";
+import { classifyIntent, classifyQueryTraps, planTier0Targets, recommendSkill, runPreflight, sharpenQuery } from "../src/preflight.ts";
 import { loadDomainQuirks, resolveQuirkForUrl } from "../src/quirks.ts";
 import { explainRouting, hedgedSearch } from "../src/router.ts";
 import { redactSecrets, validateOutboundUrl, wrapUntrustedWebData } from "../src/security.ts";
 import { pickHighestPriorityFailure, SOURCE_STATUS_VALUES } from "../src/source-status.ts";
-import { CircuitBreakerStore, ResponseCache } from "../src/state-store.ts";
+import { CircuitBreakerStore, recordRunTelemetry, ResponseCache } from "../src/state-store.ts";
+import { auditWriterOutput } from "../src/writer-audit.ts";
 
 describe("security boundaries", () => {
   it("blocks non-http schemes and userinfo tricks", async () => {
@@ -813,6 +826,8 @@ describe("cli entrypoints", () => {
     const tmp = mkdtempSync(path.join(tmpdir(), "ows-cli-"));
     try {
       assert.equal(await cliMain(["--help"]), 0);
+      assert.equal(await cliMain(["preflight", "--help"]), 0);
+      assert.equal(await cliMain(["preflight"]), 2);
       assert.equal(await cliMain(["quirks"]), 0);
       assert.equal(await cliMain(["quirks", "https://en.wikipedia.org/wiki/Rust"]), 0);
       assert.equal(await cliMain(["explain-routing", "Compare Postgres vs ClickHouse"]), 0);
@@ -823,6 +838,528 @@ describe("cli entrypoints", () => {
     } finally {
       console.log = origLog;
       console.error = origErr;
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("domain-quirks scope, safeFetch markdown, selectors & defuddle", () => {
+  it("fixes reddit .json/trailing-slash and wikipedia language subdomain quirks", async () => {
+    const recipes = loadDomainQuirks();
+
+    const redditSlash = await resolveQuirkForUrl(
+      "https://www.reddit.com/r/LocalLLaMA/comments/1abc2de/llama_post/",
+      recipes,
+    );
+    assert.equal(
+      redditSlash?.matchedEndpoints[0]?.url,
+      "https://old.reddit.com/r/LocalLLaMA/comments/1abc2de/llama_post.json",
+    );
+
+    const redditJson = await resolveQuirkForUrl(
+      "https://www.reddit.com/r/LocalLLaMA/comments/1abc2de/llama_post.json",
+      recipes,
+    );
+    assert.equal(
+      redditJson?.matchedEndpoints[0]?.url,
+      "https://old.reddit.com/r/LocalLLaMA/comments/1abc2de/llama_post.json",
+    );
+
+    const redditDotJson = await resolveQuirkForUrl(
+      "https://www.reddit.com/r/LocalLLaMA/comments/1abc2de/.json",
+      recipes,
+    );
+    assert.equal(
+      redditDotJson?.matchedEndpoints[0]?.url,
+      "https://old.reddit.com/r/LocalLLaMA/comments/1abc2de.json",
+    );
+
+    const redditSlugDotJson = await resolveQuirkForUrl(
+      "https://www.reddit.com/r/LocalLLaMA/comments/1abc2de/llama_post/.json",
+      recipes,
+    );
+    assert.equal(
+      redditSlugDotJson?.matchedEndpoints[0]?.url,
+      "https://old.reddit.com/r/LocalLLaMA/comments/1abc2de/llama_post.json",
+    );
+
+    const wikiFr = await resolveQuirkForUrl("https://fr.wikipedia.org/wiki/Paris", recipes);
+    assert.equal(wikiFr?.matchedEndpoints[0]?.url, "https://fr.wikipedia.org/api/rest_v1/page/summary/Paris");
+
+    const wikiMobileDe = await resolveQuirkForUrl("https://de.m.wikipedia.org/wiki/Berlin", recipes);
+    assert.equal(wikiMobileDe?.matchedEndpoints[0]?.url, "https://de.wikipedia.org/api/rest_v1/page/summary/Berlin");
+
+    const nextDoc = await resolveQuirkForUrl("https://nextjs.org/docs/app/routing", recipes);
+    assert.equal(nextDoc?.matchedEndpoints[0]?.scope, "site-index");
+  });
+
+  it("auto-uses resource-scoped Tier-0 endpoints in safeFetch while never replacing subpages with site-index llms.txt", async () => {
+    const publicDns = async () => [{ address: "93.184.216.34", family: 4 }];
+    const fetchedUrls: string[] = [];
+
+    const wikiRes = await safeFetch("https://en.wikipedia.org/wiki/Model_Context_Protocol", {
+      lookupFn: publicDns,
+      fetchFn: async (input) => {
+        fetchedUrls.push(input);
+        if (input.includes("/api/rest_v1/page/summary/")) {
+          return new Response(JSON.stringify({ title: "MCP", extract: "Open protocol." }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        return new Response("<html><body>fallback</body></html>", { status: 200 });
+      },
+    });
+    assert.equal(wikiRes.ok, true);
+    assert.equal(wikiRes.finalUrl, "https://en.wikipedia.org/api/rest_v1/page/summary/Model_Context_Protocol");
+    assert.equal(wikiRes.tier0EndpointUsed, "rest-v1-summary");
+
+    // site-index quirk (nextjs.org /docs/llms.txt) must NOT replace subpage fetch
+    const nextRes = await safeFetch("https://nextjs.org/docs/app/building-your-application", {
+      lookupFn: publicDns,
+      fetchFn: async (input) => {
+        fetchedUrls.push(input);
+        return new Response(
+          "<html><body><nav>Nav Noise</nav><main><h1>App Router</h1><p>Routing docs.</p></main><footer>Footer Noise</footer></body></html>",
+          { status: 200, headers: { "content-type": "text/html" } },
+        );
+      },
+    });
+    assert.equal(nextRes.finalUrl, "https://nextjs.org/docs/app/building-your-application");
+    assert.ok(nextRes.text.includes("# App Router"));
+    assert.ok(!nextRes.text.includes("Nav Noise"));
+    assert.ok(!nextRes.text.includes("Footer Noise"));
+  });
+
+  it("preserves Markdown headings/tables/code, honors selectors, and supports defuddle fallback", async () => {
+    const html = `
+      <html><body>
+        <header>Site Header</header>
+        <article class="markdown-body">
+          <h1>Guide</h1>
+          <p>See <a href="/docs/start">Getting Started</a> and <code>npm test</code>.</p>
+          <pre><code class="language-ts">const x = 1;</code></pre>
+          <table><tr><th>Plan</th><th>Price</th></tr><tr><td>Pro</td><td>$20</td></tr></table>
+        </article>
+        <footer>Copyright Noise</footer>
+      </body></html>
+    `;
+    const md = htmlToMarkdown(html, { include: ["article.markdown-body"], exclude: ["header", "footer"] }, "https://example.com");
+    assert.ok(md.includes("# Guide"));
+    assert.ok(md.includes("[Getting Started](https://example.com/docs/start)"));
+    assert.ok(md.includes("```ts\nconst x = 1;\n```"));
+    assert.ok(md.includes("| Plan | Price |"));
+    assert.ok(!md.includes("Site Header"));
+    assert.ok(!md.includes("Copyright Noise"));
+
+    // SEC <document> selector must not collide with synthetic root & quoted '>' attrs must not break parsing
+    const secHtml = '<html><body><div data-x="a>b">Ignored</div><document><p>10-K Filing Text</p></document></body></html>';
+    const secMd = htmlToMarkdown(secHtml, { include: ["document"] });
+    assert.equal(secMd, "10-K Filing Text");
+
+    const publicDns = async () => [{ address: "93.184.216.34", family: 4 }];
+    let seenCmd: string | undefined;
+    let seenArgs: readonly string[] | undefined;
+    let seenShell: boolean | undefined;
+    const defuddleRes = await safeFetch("https://example.com/article", {
+      lookupFn: publicDns,
+      disableQuirks: true,
+      fetchFn: async () => new Response("<html><body><p>Raw HTML</p></body></html>", { status: 200, headers: { "content-type": "text/html" } }),
+      spawnFn: ((cmd: string, args?: readonly string[], opts?: { shell?: boolean }) => {
+        seenCmd = cmd;
+        seenArgs = args;
+        seenShell = opts?.shell;
+        return {
+          pid: 1,
+          output: [null, "# Defuddle Output", ""],
+          stdout: "# Defuddle Output\n",
+          stderr: "",
+          status: 0,
+          signal: null,
+        };
+      }) as unknown as typeof spawnSync,
+    });
+    assert.equal(seenCmd, "defuddle");
+    assert.deepEqual(seenArgs, ["parse", "https://example.com/article", "--md"]);
+    assert.equal(seenShell, false);
+    assert.equal(defuddleRes.extractor, "defuddle");
+    assert.equal(defuddleRes.text, "# Defuddle Output");
+
+    const fallbackRes = await safeFetch("https://example.com/article", {
+      lookupFn: publicDns,
+      disableQuirks: true,
+      fetchFn: async () => new Response("<html><body><h1>Fallback</h1></body></html>", { status: 200, headers: { "content-type": "text/html" } }),
+      spawnFn: (() => ({
+        pid: 0,
+        output: [null, "", ""],
+        stdout: "",
+        stderr: "",
+        status: null,
+        signal: null,
+        error: Object.assign(new Error("ENOENT"), { code: "ENOENT" }),
+      })) as unknown as typeof spawnSync,
+    });
+    assert.equal(fallbackRes.extractor, "html-markdown");
+    assert.ok(fallbackRes.text.includes("# Fallback"));
+  });
+});
+
+describe("paraphrase routing, query trap sharpening, research mode & monitors", () => {
+  it("routes natural paraphrases accurately and sharpens query traps", () => {
+    assert.equal(recommendSkill("Pull all product prices from https://shop.example.com"), "web-scrape-extract");
+    assert.equal(recommendSkill("Extract the pricing table from https://example.com/pricing"), "web-scrape-extract");
+    assert.equal(recommendSkill("Find AI startups in Austin"), "web-entity-prospect");
+    assert.equal(recommendSkill("What is HN saying about Deno 2?"), "web-social-pulse");
+    assert.equal(recommendSkill("What are people on Reddit saying about Cursor?"), "web-social-pulse");
+    assert.equal(recommendSkill("Find papers on RAG hallucination mitigation"), "web-scholar-research");
+    assert.equal(recommendSkill("Check SEC 10-K for Microsoft"), "web-market-intel");
+    assert.equal(recommendSkill("Turn https://docs.example.com into a RAG corpus"), "web-knowledge-builder");
+
+    assert.equal(sharpenQuery("top 10 vector databases"), "vector databases");
+    assert.equal(sharpenQuery("GPT-4 HTTP 429 retry behavior"), "GPT-4 HTTP 429 retry behavior");
+    assert.equal(sharpenQuery("how to use Docker"), "Docker production gotchas best practices");
+    assert.equal(sharpenQuery("gift for 42 year old man"), "gift for man");
+  });
+
+  it("supports research mode RRF fusion, spans, domain/freshness filters, cache key separation & SEARXNG_ALLOW_PRIVATE", async () => {
+    const tmp = mkdtempSync(path.join(tmpdir(), "ows-research-"));
+    try {
+      const cache = new ResponseCache({ cacheDir: path.join(tmp, "cache") });
+      const resCap1 = await hedgedSearch("durable workflows", {
+        env: { BRAVE_API_KEY: "bsky-1234567890" },
+        cache,
+        maxPerDomain: 1,
+        fetchFn: async () =>
+          new Response(
+            JSON.stringify({
+              web: {
+                results: [
+                  { title: "One", url: "https://temporal.io/1", description: "Temporal 1" },
+                  { title: "Two", url: "https://temporal.io/2", description: "Temporal 2" },
+                ],
+              },
+            }),
+            { status: 200 },
+          ),
+      });
+      assert.equal(resCap1.results.length, 1);
+
+      // Different maxPerDomain MUST NOT collide in cache!
+      const resCap2 = await hedgedSearch("durable workflows", {
+        env: { BRAVE_API_KEY: "bsky-1234567890" },
+        cache,
+        maxPerDomain: 2,
+        fetchFn: async () =>
+          new Response(
+            JSON.stringify({
+              web: {
+                results: [
+                  { title: "One", url: "https://temporal.io/1", description: "Temporal 1" },
+                  { title: "Two", url: "https://temporal.io/2", description: "Temporal 2" },
+                ],
+              },
+            }),
+            { status: 200 },
+          ),
+      });
+      assert.equal(resCap2.fromCache, false);
+      assert.equal(resCap2.results.length, 2);
+
+      const research = await hedgedSearch("TypeScript workflow", {
+        env: { BRAVE_API_KEY: "bsky-1234567890", TAVILY_API_KEY: "tvly-1234567890" },
+        mode: "research",
+        spans: true,
+        includeDomains: ["temporal.io"],
+        excludeDomains: ["spam.example.com"],
+        freshness: "week",
+        extractTopN: 1,
+        noCache: true,
+        fetchFn: async (input) => {
+          if (input.includes("api.search.brave.com")) {
+            return new Response(
+              JSON.stringify({
+                web: {
+                  results: [
+                    { title: "Temporal", url: "https://temporal.io/docs", description: "Durable execution engine" },
+                    { title: "Other", url: "https://other.example.com/a", description: "Excluded by includeDomains" },
+                  ],
+                },
+              }),
+              { status: 200 },
+            );
+          }
+          if (input.includes("api.tavily.com")) {
+            return new Response(
+              JSON.stringify({
+                results: [{ title: "Temporal", url: "https://temporal.io/docs", content: "Workflow retries" }],
+              }),
+              { status: 200 },
+            );
+          }
+          if (input.includes("temporal.io/docs")) {
+            return new Response(
+              "<html><body><h2>Durable Execution</h2><p>TypeScript workflow replay guarantees determinism.</p></body></html>",
+              { status: 200, headers: { "content-type": "text/html" } },
+            );
+          }
+          return new Response("{}", { status: 404 });
+        },
+      });
+      assert.equal(research.mode, "research");
+      assert.equal(research.results.length, 1);
+      assert.deepEqual(research.results[0].providersMatched, ["tavily", "brave"]);
+      assert.ok(research.results[0].extractedText?.includes("Durable Execution"));
+      assert.ok((research.results[0].passages?.length ?? 0) > 0);
+      assert.ok(slicePassages("## Alpha\n\nTypeScript workflow retry", "TypeScript workflow").length > 0);
+
+      // SEARXNG_ALLOW_PRIVATE=1 allows localhost SearXNG in hedgedSearch
+      const privateSearx = await hedgedSearch("rust async", {
+        env: { SEARXNG_INSTANCE_URL: "http://127.0.0.1:8888", SEARXNG_ALLOW_PRIVATE: "1" },
+        noCache: true,
+        fetchFn: async () =>
+          new Response(
+            JSON.stringify({ results: [{ title: "Tokio", url: "https://tokio.rs/", content: "Async runtime" }] }),
+            { status: 200 },
+          ),
+      });
+      assert.equal(privateSearx.sourceStatus, "ok");
+      assert.equal(privateSearx.winnerProvider, "searxng");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("supports monitor search/site-crawl modes, selector-scoped hashing, and 4-tier change severity", async () => {
+    const tmp = mkdtempSync(path.join(tmpdir(), "ows-mon-modes-"));
+    try {
+      const publicDns = async () => [{ address: "93.184.216.34", family: 4 }];
+      assert.equal(computeChangeSeverity("removed", "no-results", [], false), "Critical");
+      assert.equal(
+        computeChangeSeverity("changed", "ok", [{ field: "priceUsd", before: 100, after: 50 }], false),
+        "Critical",
+      );
+      assert.equal(
+        computeChangeSeverity("changed", "ok", [{ field: "priceUsd", before: 100, after: 110 }], false),
+        "High",
+      );
+      assert.equal(computeChangeSeverity("changed", "ok", [], false), "Medium");
+      assert.equal(computeChangeSeverity("same", "ok", [], false), "Low");
+
+      // Search mode monitor + transient missing-URL rule
+      let searchTurn = 1;
+      const searchFetch = async () => {
+        if (searchTurn === 1) {
+          return new Response(
+            JSON.stringify({
+              hits: [{ title: "Item A", url: "https://example.com/a", story_text: "v1", objectID: "1" }],
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            hits: [{ title: "Item B", url: "https://example.com/b", story_text: "new", objectID: "2" }],
+          }),
+          { status: 200 },
+        );
+      };
+      const sm1 = await runMonitorCheck("hn-watch", [], {
+        monitorsDir: tmp,
+        mode: "search",
+        query: "reddit hacker news local llm",
+        tier0Only: true,
+        fetchFn: searchFetch,
+      });
+      assert.equal(sm1.kind, "search");
+      assert.equal(sm1.overallSeverity, "Low");
+
+      searchTurn = 2;
+      const sm2 = await runMonitorCheck("hn-watch", [], {
+        monitorsDir: tmp,
+        tier0Only: true,
+        fetchFn: searchFetch,
+      });
+      assert.equal(sm2.results.find((r) => r.url === "https://example.com/b")?.diff, "new");
+      assert.equal(sm2.results.find((r) => r.url === "https://example.com/a")?.diff, "same");
+      assert.equal(sm2.results.find((r) => r.url === "https://example.com/a")?.sourceStatus, "partial");
+
+      // Site-crawl mode monitor
+      let crawlTurn = 1;
+      const crawlFetch = async (input: string) => {
+        if (input.endsWith("/sitemap.xml")) {
+          return new Response("", { status: 404 });
+        }
+        if (input === "https://docs.example.com/guide") {
+          const link = crawlTurn === 1 ? '<a href="/guide/a">A</a>' : "";
+          return new Response(`<html><body><main><h1>Guide</h1>${link}</main></body></html>`, {
+            status: 200,
+            headers: { "content-type": "text/html" },
+          });
+        }
+        if (input === "https://docs.example.com/guide/a") {
+          return new Response("<html><body><main><p>Subpage A</p></main></body></html>", {
+            status: 200,
+            headers: { "content-type": "text/html" },
+          });
+        }
+        return new Response("Not Found", { status: 404 });
+      };
+      const sc1 = await runMonitorCheck("docs-crawl", ["https://docs.example.com/guide"], {
+        monitorsDir: tmp,
+        mode: "site-crawl",
+        fetchFn: crawlFetch,
+        lookupFn: publicDns,
+      });
+      assert.equal(sc1.results.length, 2);
+
+      crawlTurn = 2;
+      const sc2 = await runMonitorCheck("docs-crawl", [], {
+        monitorsDir: tmp,
+        fetchFn: crawlFetch,
+        lookupFn: publicDns,
+      });
+      const removed = sc2.results.find((r) => r.url === "https://docs.example.com/guide/a");
+      assert.equal(removed?.diff, "removed");
+      assert.equal(removed?.severity, "Critical");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("doctor live Tier-1 probes, postmortem & workflow pipelines", () => {
+  it("live-probes Tier-1 keys without leaking secrets and builds postmortem telemetry", async () => {
+    const tmp = mkdtempSync(path.join(tmpdir(), "ows-pm-"));
+    try {
+      const stateFile = path.join(tmp, "cb.json");
+      const telemetryFile = path.join(tmp, "telemetry.jsonl");
+      const live = await runDoctorLive({
+        env: { BRAVE_API_KEY: "bsky-secret-token-xyz", TAVILY_API_KEY: "tvly-secret-token-abc" },
+        stateFilePath: stateFile,
+        lookupFn: async () => [{ address: "93.184.216.34", family: 4 }],
+        fetchFn: async (input) => {
+          if (input.includes("api.search.brave.com")) {
+            return new Response("{}", { status: 200 });
+          }
+          if (input.includes("api.tavily.com")) {
+            return new Response("Unauthorized", { status: 401 });
+          }
+          return new Response("ok", { status: 200 });
+        },
+      });
+      const braveItem = live.items.find((i) => i.name === "BRAVE_API_KEY");
+      const tavilyItem = live.items.find((i) => i.name === "TAVILY_API_KEY");
+      assert.equal(braveItem?.state, "WORKING");
+      assert.equal(tavilyItem?.state, "NOT WORKING");
+      assert.ok(!JSON.stringify(live).includes("bsky-secret-token-xyz"));
+      assert.ok(!JSON.stringify(live).includes("tvly-secret-token-abc"));
+
+      recordRunTelemetry(
+        { timestamp: "2026-12-03T10:00:00Z", kind: "search", provider: "tavily", sourceStatus: "auth-failed", latencyMs: 120 },
+        telemetryFile,
+      );
+      const pm = runDoctorPostmortem({ telemetryPath: telemetryFile, stateFilePath: stateFile, monitorsDir: path.join(tmp, "monitors") });
+      assert.equal(pm.telemetryEvents, 1);
+      assert.equal(pm.providers.find((p) => p.provider === "tavily")?.dominantFailure, "auth-failed");
+      assert.ok(pm.recommendations.some((r) => r.includes("tavily")));
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("runs writer-audit, sec-cik, scholar packet/dedup, csv-enrich, chunk-corpus & stdio MCP", async () => {
+    const tmp = mkdtempSync(path.join(tmpdir(), "ows-pipe-"));
+    try {
+      // 1. Writer audit (non-numeric uncited claim + [sourced fact] without URL)
+      const badAudit = auditWriterOutput(
+        "## Findings\nAcme Corp acquired BetaCo and deprecated the Python SDK.\nAcme Corp is the largest vendor in Europe.\n[sourced fact] NIST mandates rotation.\n",
+        ["https://example.com/ok"],
+      );
+      assert.equal(badAudit.valid, false);
+      assert.equal(badAudit.uncitedClaimLines.length, 3);
+
+      const refLinkAudit = auditWriterOutput(
+        "## Findings\nAcme Corp acquired BetaCo [1].\n\n[1]: https://example.com/ok\n",
+        ["https://example.com/ok"],
+      );
+      assert.equal(refLinkAudit.valid, true);
+
+      const goodAudit = auditWriterOutput(
+        "## Findings\n- [inference] Combined evidence favors Qdrant.\n- Pro costs **$20** ([Pricing](https://example.com/ok)).\n",
+        ["https://example.com/ok"],
+      );
+      assert.equal(goodAudit.valid, true);
+
+      // 2. SEC ticker -> CIK lookup
+      const tickersPath = path.join(tmp, "company_tickers.json");
+      writeFileSync(
+        tickersPath,
+        JSON.stringify({ "0": { cik_str: 320193, ticker: "AAPL", title: "Apple Inc." } }),
+        "utf-8",
+      );
+      const cikRes = await lookupSecCik("aapl", { tickersFilePath: tickersPath });
+      assert.equal(cikRes.paddedCik, "0000320193");
+      assert.equal(cikRes.submissionsUrl, "https://data.sec.gov/submissions/CIK0000320193.json");
+
+      // 3. Scholarly 4-step dedup & 10-file packet validation
+      const dedup = dedupScholarlyRecords([
+        { title: "Study A", authors: ["Alice Smith"], year: 2025, doi: "10.1000/ABC", url: "https://doi.org/10.1000/abc" },
+        { title: "Study A (duplicate)", authors: ["Alice Smith"], year: 2025, doi: "10.1000/abc", url: "https://example.com/dup" },
+        { title: "Study B", authors: ["Bob Jones"], year: 2024, url: "https://example.com/b", retracted: true },
+        { title: "Test-Time Compute Scaling", authors: ["Smith, Alice"], year: 2025, url: "https://example.com/s1" },
+        { title: "Test-Time Compute Scaling: A Survey", authors: ["Alice Smith"], year: 2025, url: "https://example.com/s2", venue: "NeurIPS" },
+      ]);
+      assert.equal(dedup.removedCount, 2);
+      assert.equal(dedup.retractedCount, 1);
+      assert.ok(dedup.bibtex.includes("@misc{alice2025study"));
+      assert.ok(!dedup.bibtex.includes("Study B"));
+
+      const packetDir = path.join(tmp, "packet");
+      const emptyPacket = validateScholarPacket(packetDir);
+      assert.equal(emptyPacket.valid, false);
+      assert.equal(emptyPacket.missingFiles.length, 10);
+
+      // 4. CSV formula guard, host dedup & >25 gate
+      assert.equal(sanitizeCsvCell("=CMD()"), "'=CMD()");
+      assert.equal(sanitizeCsvCell("-1+1"), "'-1+1");
+      assert.equal(sanitizeCsvCell("-42.5"), "-42.5");
+      const csvOut = enrichAndDedupCsv("name,website,notes\nAcme,https://www.acme.com,=1+1\nAcme Two,https://acme.com,\n", {
+        dedupColumn: "website",
+      });
+      assert.equal(csvOut.removedDuplicates, 1);
+      assert.equal(csvOut.rowCount, 1);
+      assert.ok(csvOut.csv.includes("'=1+1"));
+
+      // 5. Heading-aware RAG chunking without splitting code blocks
+      const docsDir = path.join(tmp, "docs");
+      const outKb = path.join(tmp, "kb");
+      mkdirSync(docsDir, { recursive: true });
+      writeFileSync(
+        path.join(docsDir, "auth.md"),
+        "---\nsource_url: https://docs.example.com/auth\n---\n# Auth\n\n## OAuth\n\n```ts\nconst token = 'abc';\n```\n",
+        "utf-8",
+      );
+      const kbRes = chunkCorpusToJsonl(docsDir, outKb, { maxChars: 500 });
+      assert.equal(kbRes.documentCount, 1);
+      assert.ok(kbRes.chunkCount >= 1);
+      assert.ok(readFileSync(kbRes.chunksPath, "utf-8").includes('"heading_path":"Auth > OAuth"'));
+
+      // 6. MCP stdio handler & spawned process test
+      const initResp = await handleMcpMessage({ jsonrpc: "2.0", id: 1, method: "initialize" });
+      assert.equal((initResp?.result as { serverInfo?: { name?: string } })?.serverInfo?.name, "open-web-skills-engine");
+      const toolsResp = await handleMcpMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+      assert.ok(((toolsResp?.result as { tools?: unknown[] })?.tools?.length ?? 0) >= 7);
+
+      const mcpBin = fileURLToPath(new URL("../bin/web-mcp.mjs", import.meta.url));
+      const mcpProc = spawnSync("node", [mcpBin], {
+        shell: false,
+        encoding: "utf-8",
+        input: JSON.stringify({ jsonrpc: "2.0", id: 10, method: "ping" }) + "\n",
+        timeout: 5000,
+      });
+      assert.equal(mcpProc.status, 0);
+      assert.deepEqual(JSON.parse(mcpProc.stdout.trim()), { jsonrpc: "2.0", id: 10, result: {} });
+    } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
   });

@@ -90,5 +90,6 @@ Select the matching schema (or confirm a `custom` JSON Schema with the user on m
 
 ### CSV Rules (`.research/<run-id>/extract.csv`)
 - UTF-8 with BOM for spreadsheet compatibility, header row strictly on line 1, and RFC 4180 quoting for commas/quotes/newlines.
-- Guard against spreadsheet formula injection by prefixing untrusted cell values starting with `=`, `+`, `-`, `@`, `\t`, or `\r` with a leading `'` (or note when raw numeric negative values are preserved).
+- Guard against spreadsheet formula injection by prefixing untrusted cell values starting with `=`, `+`, `-`, `@`, `\t`, or `\r` with a leading `'` (or note when raw numeric negative values are preserved). Use `web-kit csv-enrich <input.csv> --dedup-col <col>` when the optional engine is available.
 - Record provenance (`source`, `retrievedAt`, `confidence`, `strategy`, `sourceStatus`) in a sidecar `.research/<run-id>/extract.meta.json` file rather than injecting `# Source:` comment lines that break strict CSV parsers.
+- **Multi-URL Differential Mode:** When extracting the same schema across multiple URLs or runs, emit a concise side-by-side comparison/diff summary alongside `extract.json` / `extract.csv`.

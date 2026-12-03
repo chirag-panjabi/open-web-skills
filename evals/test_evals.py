@@ -38,6 +38,22 @@ class EvalHarnessTests(unittest.TestCase):
         self.assertFalse(audit["valid"])
         self.assertEqual(len(audit["uncited_claim_lines"]), 1)
 
+    def test_writer_audit_flags_uncited_non_numeric_declarative_claims_and_allows_labels(self):
+        audit = run_evals.audit_writer_output(
+            "## Findings\nAcme Corp acquired BetaCo and deprecated its Python SDK.\nAcme Corp is the largest vendor in Europe.\n[sourced fact] NIST mandates rotation.\n- [inference] Latency favors Qdrant over pgvector.\n",
+            ["https://real.example.com/ok"],
+            check_uncited_claims=True,
+        )
+        self.assertFalse(audit["valid"])
+        self.assertEqual(len(audit["uncited_claim_lines"]), 3)
+
+        ok_audit = run_evals.audit_writer_output(
+            "## Findings\n- [inference] Combined evidence favors Qdrant.\n- [recommendation] Pilot Temporal next quarter.\nAcme Corp acquired BetaCo [1].\n\n[1]: https://real.example.com/ok\n## Gaps & What I Haven't Explored\nAcme Corp acquired BetaCo (unverified).\n",
+            ["https://real.example.com/ok"],
+            check_uncited_claims=True,
+        )
+        self.assertTrue(ok_audit["valid"], ok_audit)
+
     def test_deterministic_router_handles_negative_local_cases(self):
         self.assertEqual(
             run_evals.route_prompt_deterministic("Optimize the SQL query in our analytics dashboard"),
@@ -154,6 +170,30 @@ class EvalHarnessTests(unittest.TestCase):
         self.assertEqual(
             run_evals.route_prompt_deterministic("Enrich prospects.csv with HQ and funding"),
             "web-entity-prospect",
+        )
+        self.assertEqual(
+            run_evals.route_prompt_deterministic("Pull all product prices from https://shop.example.com"),
+            "web-scrape-extract",
+        )
+        self.assertEqual(
+            run_evals.route_prompt_deterministic("Find AI startups in Austin"),
+            "web-entity-prospect",
+        )
+        self.assertEqual(
+            run_evals.route_prompt_deterministic("Extract the pricing table from https://example.com/pricing"),
+            "web-scrape-extract",
+        )
+        self.assertEqual(
+            run_evals.route_prompt_deterministic("What are people on Reddit saying about Cursor?"),
+            "web-social-pulse",
+        )
+        self.assertEqual(
+            run_evals.route_prompt_deterministic("Find papers on RAG hallucination mitigation"),
+            "web-scholar-research",
+        )
+        self.assertEqual(
+            run_evals.route_prompt_deterministic("Check SEC 10-K for Microsoft"),
+            "web-market-intel",
         )
 
     def test_node_secret_redaction_strips_bearer_and_headers(self):

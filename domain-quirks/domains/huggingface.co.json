@@ -11,19 +11,22 @@
       "name": "paper-markdown",
       "pathPattern": "^/papers/([0-9]{4}\\.[0-9]{4,5})(?:\\.md)?$",
       "urlTemplate": "https://huggingface.co/papers/{1}.md",
-      "format": "markdown"
+      "format": "markdown",
+      "scope": "resource"
     },
     {
       "name": "model-api",
       "pathPattern": "^/(?!papers/|datasets/|spaces/|docs/|blog/)([^/?#]+/[^/?#]+)(?:/[^?#]*)?$",
       "urlTemplate": "https://huggingface.co/api/models/{1}",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     },
     {
       "name": "dataset-api",
       "pathPattern": "^/datasets/([^/?#]+/[^/?#]+)(?:/[^?#]*)?$",
       "urlTemplate": "https://huggingface.co/api/datasets/{1}",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     }
   ],
   "selectors": {

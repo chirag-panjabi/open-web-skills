@@ -11,43 +11,50 @@
       "name": "issue",
       "pathPattern": "^/([^/?#]+)/([^/?#]+)/issues/(\\d+)(?:/[^?#]*)?$",
       "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}/issues/{3}",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     },
     {
       "name": "pull-request",
       "pathPattern": "^/([^/?#]+)/([^/?#]+)/pull/(\\d+)(?:/[^?#]*)?$",
       "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}/pulls/{3}",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     },
     {
       "name": "releases",
       "pathPattern": "^/([^/?#]+)/([^/?#]+)/releases(?:/[^?#]*)?$",
       "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}/releases",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     },
     {
       "name": "blob-contents",
       "pathPattern": "^/([^/?#]+)/([^/?#]+)/blob/([^/?#]+)/([^?#]+)$",
       "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}/contents/{4}?ref={3|encode}",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     },
     {
       "name": "tree",
       "pathPattern": "^/([^/?#]+)/([^/?#]+)/tree/([^/?#]+)(?:/[^?#]*)?$",
       "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}/git/trees/{3|encode}?recursive=1",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     },
     {
       "name": "repo-metadata",
       "pathPattern": "^/(?!topics/|orgs/|settings/|marketplace/|sponsors/|features/|pricing/|about/|explore/|search/)([^/?#]+)/([^/?#]+)(?:/[^?#]*)?$",
       "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     },
     {
       "name": "repo-readme",
       "pathPattern": "^/(?!topics/|orgs/|settings/|marketplace/|sponsors/|features/|pricing/|about/|explore/|search/)([^/?#]+)/([^/?#]+)(?:/[^?#]*)?$",
       "urlTemplate": "https://api.github.com/repos/{1}/{2|strip_git}/readme",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     }
   ],
   "selectors": {

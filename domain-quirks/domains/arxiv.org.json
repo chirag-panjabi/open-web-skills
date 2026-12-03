@@ -11,13 +11,15 @@
       "name": "arxiv-atom-api",
       "pathPattern": "^/(?:abs|pdf|html)/([0-9]{4}\\.[0-9]{4,5})(?:v\\d+)?(?:\\.pdf)?$",
       "urlTemplate": "https://export.arxiv.org/api/query?id_list={1}",
-      "format": "xml"
+      "format": "xml",
+      "scope": "resource"
     },
     {
       "name": "hf-markdown-mirror",
       "pathPattern": "^/(?:abs|pdf|html)/([0-9]{4}\\.[0-9]{4,5})(?:v\\d+)?(?:\\.pdf)?$",
       "urlTemplate": "https://huggingface.co/papers/{1}.md",
-      "format": "markdown"
+      "format": "markdown",
+      "scope": "resource"
     }
   ],
   "selectors": {

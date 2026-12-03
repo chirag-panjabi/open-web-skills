@@ -25,12 +25,20 @@ Convert the prompt into an explicit protocol before running queries:
 
 ---
 
-## 3. Reproducible PRISMA Search Log & 4-Step Deduplication
+## 3. 6-Pass Academic Strategy, PRISMA Log & 4-Step Deduplication
+
+For comprehensive literature packets, execute 6 complementary passes (plus HyDE abstract expansion and forward/backward citation snowballing via OpenAlex/Semantic Scholar):
+1. Recent peer-reviewed primary studies
+2. Systematic reviews, meta-analyses, and consensus statements
+3. Seminal / foundational publications
+4. Methods, protocols, validation, and benchmark papers
+5. Contradictory, null, negative, and replication-failure studies
+6. Unrestricted companion pass (without domain filters) to eliminate filter blind spots
 
 Maintain an exact search log in `.research/<run-id>/packet/search-ledger.json`:
 - Database, UTC timestamp/date searched, exact query string, filters/date bounds, raw result count, PRISMA funnel counts (`identified`, `duplicates_removed`, `screened`, `excluded_with_reasons`, `included`), and `source_status`.
 
-Deduplicate merged results strictly in this order and record duplicate count removed:
+Deduplicate merged results strictly in this order and record duplicate count removed (automated via `web-kit scholar-dedup` when the optional engine is available):
 1. **DOI** (canonical lowercase)
 2. **PMID / PMCID / arXiv ID**
 3. **Exact title**

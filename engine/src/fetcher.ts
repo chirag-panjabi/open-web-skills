@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import type { spawnSync } from "node:child_process";
+import { extractWithDefuddle, hasMatchingSelector, htmlToMarkdown, slicePassages } from "./html.ts";
+import type { RankedPassage } from "./html.ts";
 import { loadDomainQuirks, resolveQuirkForUrl } from "./quirks.ts";
 import type { DomainQuirkRecipe, ResolvedDomainQuirk } from "./quirks.ts";
 import {
@@ -18,6 +21,7 @@ export interface SafeFetchOptions {
   allowPrivate?: boolean;
   lookupFn?: ValidateUrlOptions["lookupFn"];
   fetchFn?: FetchLike;
+  spawnFn?: typeof spawnSync;
   headers?: Record<string, string>;
   timeoutMs?: number;
   maxRedirects?: number;
@@ -28,6 +32,10 @@ export interface SafeFetchOptions {
   wrapUntrusted?: boolean;
   quirks?: readonly DomainQuirkRecipe[];
   disableQuirks?: boolean;
+  useQuirkEndpoints?: boolean;
+  useDefuddle?: boolean;
+  query?: string;
+  spans?: boolean;
 }
 
 export interface SpaInspection {
@@ -50,6 +58,9 @@ export interface SafeFetchResult {
   body: string;
   text: string;
   wrappedText?: string;
+  extractor?: "defuddle" | "html-markdown" | "raw";
+  tier0EndpointUsed?: string;
+  passages?: RankedPassage[];
   sha256: string;
   jsonLd: unknown[];
   spa: SpaInspection;
@@ -224,7 +235,13 @@ function stripSensitiveCrossOriginHeaders(headers: Record<string, string>): Reco
   return clean;
 }
 
-export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}): Promise<SafeFetchResult> {
+async function fetchSingleCandidate(
+  originalUrl: string,
+  candidateUrl: string,
+  quirk: ResolvedDomainQuirk | null,
+  options: SafeFetchOptions,
+  tier0EndpointUsed?: string,
+): Promise<SafeFetchResult> {
   const allowPrivate = options.allowPrivate ?? false;
   const lookupFn = options.lookupFn ?? defaultDnsLookup;
   const fetchFn = options.fetchFn ?? fetch;
@@ -232,37 +249,20 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
   const maxRedirects = options.maxRedirects ?? 5;
   const maxBytes = options.maxBytes ?? 2 * 1024 * 1024;
 
-  const validatedStart = await validateOutboundUrl(rawUrl, { allowPrivate, lookupFn });
+  const validatedCandidate = await validateOutboundUrl(candidateUrl, { allowPrivate, lookupFn });
 
-  const recipes = options.disableQuirks ? [] : (options.quirks ?? loadDomainQuirks());
-  let quirk: ResolvedDomainQuirk | null = null;
-  if (recipes.length > 0) {
-    quirk = await resolveQuirkForUrl(validatedStart, recipes, { allowPrivate, lookupFn });
-  }
-
-  const cacheKey = `fetch:${validatedStart}`;
-  if (options.cache && !options.noCache) {
-    const cached = options.cache.get<SafeFetchResult>(cacheKey, options.maxAgeHours);
-    if (cached.hit) {
-      const result: SafeFetchResult = {
-        ...cached.value,
-        fromCache: true,
-        wrappedText: options.wrapUntrusted
-          ? wrapUntrustedWebData(cached.value.finalUrl, cached.value.text)
-          : undefined,
-      };
-      return result;
-    }
-  }
-
-  const redirectChain: string[] = [validatedStart];
-  const visited = new Set<string>([validatedStart]);
-  let currentUrl = validatedStart;
+  const redirectChain: string[] =
+    validatedCandidate === originalUrl ? [originalUrl] : [originalUrl, validatedCandidate];
+  const visited = new Set<string>([validatedCandidate]);
+  let currentUrl = validatedCandidate;
   let currentHeaders: Record<string, string> = {
     "User-Agent": "open-web-skills/0.1 (ssrf-safe-fetch)",
     ...(quirk?.headers ?? {}),
     ...(options.headers ?? {}),
   };
+  if (new URL(validatedCandidate).origin !== new URL(originalUrl).origin) {
+    currentHeaders = stripSensitiveCrossOriginHeaders(currentHeaders);
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error(`Fetch timed out after ${timeoutMs}ms`)), timeoutMs);
@@ -282,7 +282,7 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
         if (!location) {
           return {
             ok: false,
-            url: validatedStart,
+            url: originalUrl,
             finalUrl: currentUrl,
             redirectChain,
             httpStatus: response.status,
@@ -292,6 +292,7 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
             retryAfterMs: null,
             body: "",
             text: "",
+            tier0EndpointUsed,
             sha256: createHash("sha256").update("").digest("hex"),
             jsonLd: [],
             spa: { isSpaShell: false, isChallengePage: false, reasons: [], readableChars: 0 },
@@ -302,7 +303,7 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
         if (hops >= maxRedirects) {
           return {
             ok: false,
-            url: validatedStart,
+            url: originalUrl,
             finalUrl: currentUrl,
             redirectChain,
             httpStatus: response.status,
@@ -312,6 +313,7 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
             retryAfterMs: null,
             body: "",
             text: "",
+            tier0EndpointUsed,
             sha256: createHash("sha256").update("").digest("hex"),
             jsonLd: [],
             spa: { isSpaShell: false, isChallengePage: false, reasons: [], readableChars: 0 },
@@ -326,7 +328,7 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
         } catch {
           return {
             ok: false,
-            url: validatedStart,
+            url: originalUrl,
             finalUrl: currentUrl,
             redirectChain,
             httpStatus: response.status,
@@ -336,6 +338,7 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
             retryAfterMs: null,
             body: "",
             text: "",
+            tier0EndpointUsed,
             sha256: createHash("sha256").update("").digest("hex"),
             jsonLd: [],
             spa: { isSpaShell: false, isChallengePage: false, reasons: [], readableChars: 0 },
@@ -347,7 +350,7 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
         if (visited.has(validatedNext)) {
           return {
             ok: false,
-            url: validatedStart,
+            url: originalUrl,
             finalUrl: currentUrl,
             redirectChain,
             httpStatus: response.status,
@@ -357,6 +360,7 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
             retryAfterMs: null,
             body: "",
             text: "",
+            tier0EndpointUsed,
             sha256: createHash("sha256").update("").digest("hex"),
             jsonLd: [],
             spa: { isSpaShell: false, isChallengePage: false, reasons: [], readableChars: 0 },
@@ -378,11 +382,38 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
       const retryAfterMs = parseRetryAfterMs(response.headers.get("retry-after"));
       const body = await readBoundedText(response, maxBytes);
       const isHtml = contentType.toLowerCase().includes("html") || /<html\b|<body\b/i.test(body);
-      const text = isHtml ? stripHtmlToText(body) : body.trim();
       const jsonLd = isHtml ? extractJsonLd(body) : [];
       const spa = isHtml
         ? detectSpaShell(body, contentType)
-        : { isSpaShell: false, isChallengePage: false, reasons: [], readableChars: text.length };
+        : { isSpaShell: false, isChallengePage: false, reasons: [], readableChars: body.trim().length };
+
+      let text: string;
+      let extractor: SafeFetchResult["extractor"] = "raw";
+      if (isHtml) {
+        const selectorsMatch = hasMatchingSelector(body, quirk?.selectors);
+        const allowDefuddle =
+          options.useDefuddle !== false &&
+          (!options.fetchFn || Boolean(options.spawnFn)) &&
+          !selectorsMatch &&
+          !spa.isChallengePage;
+        const defuddleOut = allowDefuddle
+          ? extractWithDefuddle(currentUrl, { spawnFn: options.spawnFn, timeoutMs })
+          : null;
+        if (defuddleOut) {
+          text = defuddleOut;
+          extractor = "defuddle";
+        } else {
+          text = htmlToMarkdown(body, quirk?.selectors, currentUrl);
+          extractor = "html-markdown";
+        }
+      } else {
+        text = body.trim();
+        extractor = "raw";
+      }
+
+      if (!isHtml) {
+        spa.readableChars = text.length;
+      }
 
       let sourceStatus = mapHttpStatusToSourceStatus(response.status);
       if (sourceStatus === "ok" && spa.isChallengePage) {
@@ -391,9 +422,11 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
 
       const ok = sourceStatus === "ok";
       const sha256 = createHash("sha256").update(text).digest("hex");
-      const result: SafeFetchResult = {
+      const passages = options.spans && options.query ? slicePassages(text, options.query) : undefined;
+
+      return {
         ok,
-        url: validatedStart,
+        url: originalUrl,
         finalUrl: currentUrl,
         redirectChain,
         httpStatus: response.status,
@@ -404,17 +437,14 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
         body,
         text,
         wrappedText: options.wrapUntrusted ? wrapUntrustedWebData(currentUrl, text) : undefined,
+        extractor,
+        tier0EndpointUsed,
+        passages,
         sha256,
         jsonLd,
         spa,
         quirk,
       };
-
-      if (ok && options.cache && !options.noCache) {
-        options.cache.set(cacheKey, result);
-      }
-
-      return result;
     }
 
     throw new Error(`Exceeded maximum redirects (${maxRedirects})`);
@@ -428,7 +458,7 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
       (err instanceof Error && err.name === "AbortError") || /timed out|aborted/i.test(safeMsg);
     return {
       ok: false,
-      url: validatedStart,
+      url: originalUrl,
       finalUrl: currentUrl,
       redirectChain,
       httpStatus: null,
@@ -438,6 +468,7 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
       retryAfterMs: null,
       body: "",
       text: "",
+      tier0EndpointUsed,
       sha256: createHash("sha256").update("").digest("hex"),
       jsonLd: [],
       spa: { isSpaShell: false, isChallengePage: false, reasons: [], readableChars: 0 },
@@ -447,4 +478,65 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}): Promise<SafeFetchResult> {
+  const allowPrivate = options.allowPrivate ?? false;
+  const lookupFn = options.lookupFn ?? defaultDnsLookup;
+  const validatedStart = await validateOutboundUrl(rawUrl, { allowPrivate, lookupFn });
+
+  const recipes = options.disableQuirks ? [] : (options.quirks ?? loadDomainQuirks());
+  let quirk: ResolvedDomainQuirk | null = null;
+  if (recipes.length > 0) {
+    quirk = await resolveQuirkForUrl(validatedStart, recipes, { allowPrivate, lookupFn });
+  }
+
+  const useTier0 = !options.disableQuirks && options.useQuirkEndpoints !== false;
+  const cacheKey = `fetch:${validatedStart}:${useTier0 ? "tier0" : "direct"}`;
+  if (options.cache && !options.noCache) {
+    const cached = options.cache.get<SafeFetchResult>(cacheKey, options.maxAgeHours);
+    if (cached.hit) {
+      const passages =
+        options.spans && options.query ? slicePassages(cached.value.text, options.query) : cached.value.passages;
+      const result: SafeFetchResult = {
+        ...cached.value,
+        fromCache: true,
+        passages,
+        wrappedText: options.wrapUntrusted
+          ? wrapUntrustedWebData(cached.value.finalUrl, cached.value.text)
+          : undefined,
+      };
+      return result;
+    }
+  }
+
+  const resourceEndpoints = useTier0
+    ? (quirk?.matchedEndpoints.filter((ep) => ep.scope === "resource") ?? [])
+    : [];
+
+  const candidates: Array<{ url: string; endpointName?: string }> = [];
+  const seen = new Set<string>();
+  for (const ep of resourceEndpoints) {
+    if (!seen.has(ep.url)) {
+      seen.add(ep.url);
+      candidates.push({ url: ep.url, endpointName: ep.url === validatedStart ? undefined : ep.name });
+    }
+  }
+  if (!seen.has(validatedStart)) {
+    candidates.push({ url: validatedStart });
+  }
+
+  let lastResult: SafeFetchResult | null = null;
+  for (const cand of candidates) {
+    const res = await fetchSingleCandidate(validatedStart, cand.url, quirk, options, cand.endpointName);
+    lastResult = res;
+    if (res.ok) {
+      if (options.cache && !options.noCache) {
+        options.cache.set(cacheKey, res);
+      }
+      return res;
+    }
+  }
+
+  return lastResult!;
 }

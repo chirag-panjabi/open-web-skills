@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, unlinkSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, readdirSync, readFileSync, unlinkSync } from "node:fs";
 import path from "node:path";
-import { ensureSecureDir, writeSecureFile } from "./security.ts";
+import { ensureSecureDir, redactSecrets, writeSecureFile } from "./security.ts";
 import type { SourceStatus } from "./source-status.ts";
 
 export type CircuitState = "closed" | "open" | "half_open";
@@ -239,4 +239,46 @@ export class ResponseCache {
     }
     return removed;
   }
+}
+
+export interface RunTelemetryEvent {
+  timestamp: string;
+  kind: "search" | "fetch" | "monitor" | "doctor";
+  provider?: string;
+  sourceStatus: SourceStatus;
+  latencyMs?: number;
+  detail?: string;
+}
+
+export function getDefaultTelemetryPath(): string {
+  return path.join(getDefaultStateDir(), "telemetry.jsonl");
+}
+
+export function recordRunTelemetry(event: RunTelemetryEvent, telemetryFilePath: string = getDefaultTelemetryPath()): void {
+  const safeEvent: RunTelemetryEvent = {
+    ...event,
+    detail: event.detail ? redactSecrets(event.detail) : undefined,
+  };
+  ensureSecureDir(path.dirname(telemetryFilePath));
+  appendFileSync(telemetryFilePath, JSON.stringify(safeEvent) + "\n", { encoding: "utf-8", mode: 0o600 });
+  chmodSync(telemetryFilePath, 0o600);
+}
+
+export function readRunTelemetry(telemetryFilePath: string = getDefaultTelemetryPath()): RunTelemetryEvent[] {
+  if (!existsSync(telemetryFilePath)) {
+    return [];
+  }
+  const lines = readFileSync(telemetryFilePath, "utf-8")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const events: RunTelemetryEvent[] = [];
+  for (const line of lines) {
+    try {
+      events.push(JSON.parse(line) as RunTelemetryEvent);
+    } catch {
+      // Skip corrupt telemetry lines
+    }
+  }
+  return events;
 }

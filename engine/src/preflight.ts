@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadDomainQuirks, resolveQuirkForUrl } from "./quirks.ts";
 import type { DomainQuirkRecipe, ResolvedDomainQuirk } from "./quirks.ts";
 import { validateOutboundUrl } from "./security.ts";
@@ -56,13 +59,102 @@ const GENERIC_SINGLE_NOUNS = new Set([
   "bread",
   "coffee",
   "headphones",
+  "earbuds",
   "shoes",
   "sneakers",
   "laptops",
+  "laptop",
   "cameras",
+  "camera",
   "databases",
+  "database",
   "frameworks",
+  "framework",
+  "monitors",
+  "monitor",
+  "keyboards",
+  "keyboard",
+  "chairs",
+  "desks",
+  "routers",
+  "speakers",
+  "microphones",
+  "tablets",
+  "phones",
+  "watches",
+  "hosting",
+  "analytics",
+  "crm",
+  "erp",
+  "cms",
+  "orm",
+  "vpn",
+  "antivirus",
+  "mattress",
+  "embeddings",
+  "agents",
+  "llms",
+  "llm",
 ]);
+
+interface RoutingRulesFile {
+  urlPattern: string;
+  explicitLocalPattern: string;
+  externalWebPattern: string;
+  kbSignalsPatterns: string[];
+  localFileEditFilePattern: string;
+  localFileEditVerbPattern: string;
+  localCodeInfraFixPattern: string;
+  localSystemMonitoringPattern: string;
+  localSystemMonitoringAllowWebPattern: string;
+  localDirectPhrasesPattern: string;
+  localOverrideExternalPattern: string;
+  socialDevListeningDirectPattern: string;
+  socialDevListeningVerbPattern: string;
+  socialDevListeningPlatformPattern: string;
+  socialDevListeningMonitorExcludePattern: string;
+  monitorSignalsPattern: string;
+  scholarSignalsPattern: string;
+  marketIntelSignalsPattern: string;
+  entityProspectSignalsPattern: string;
+  socialPlatformPattern: string;
+  socialPulsePatterns: string[];
+  socialSentimentVerbsPattern: string;
+  deepSignalsPattern: string;
+  explicitScrapePatterns: string[];
+  concreteSiteExtractionPattern: string;
+}
+
+const RULES_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), "routing-rules.json");
+const RAW_RULES = JSON.parse(readFileSync(RULES_PATH, "utf-8")) as RoutingRulesFile;
+
+const RX = {
+  url: new RegExp(RAW_RULES.urlPattern, "i"),
+  explicitLocal: new RegExp(RAW_RULES.explicitLocalPattern, "i"),
+  externalWeb: new RegExp(RAW_RULES.externalWebPattern, "i"),
+  kbSignals: RAW_RULES.kbSignalsPatterns.map((p) => new RegExp(p, "i")),
+  localFileEditFile: new RegExp(RAW_RULES.localFileEditFilePattern, "i"),
+  localFileEditVerb: new RegExp(RAW_RULES.localFileEditVerbPattern, "i"),
+  localCodeInfraFix: new RegExp(RAW_RULES.localCodeInfraFixPattern, "i"),
+  localSystemMonitoring: new RegExp(RAW_RULES.localSystemMonitoringPattern, "i"),
+  localSystemMonitoringAllowWeb: new RegExp(RAW_RULES.localSystemMonitoringAllowWebPattern, "i"),
+  localDirectPhrases: new RegExp(RAW_RULES.localDirectPhrasesPattern, "i"),
+  localOverrideExternal: new RegExp(RAW_RULES.localOverrideExternalPattern, "i"),
+  socialDevListeningDirect: new RegExp(RAW_RULES.socialDevListeningDirectPattern, "i"),
+  socialDevListeningVerb: new RegExp(RAW_RULES.socialDevListeningVerbPattern, "i"),
+  socialDevListeningPlatform: new RegExp(RAW_RULES.socialDevListeningPlatformPattern, "i"),
+  socialDevListeningMonitorExclude: new RegExp(RAW_RULES.socialDevListeningMonitorExcludePattern, "i"),
+  monitorSignals: new RegExp(RAW_RULES.monitorSignalsPattern, "i"),
+  scholarSignals: new RegExp(RAW_RULES.scholarSignalsPattern, "i"),
+  marketIntelSignals: new RegExp(RAW_RULES.marketIntelSignalsPattern, "i"),
+  entityProspectSignals: new RegExp(RAW_RULES.entityProspectSignalsPattern, "i"),
+  socialPlatformG: new RegExp(RAW_RULES.socialPlatformPattern, "gi"),
+  socialPulse: RAW_RULES.socialPulsePatterns.map((p) => new RegExp(p, "i")),
+  socialSentimentVerbs: new RegExp(RAW_RULES.socialSentimentVerbsPattern, "i"),
+  deepSignals: new RegExp(RAW_RULES.deepSignalsPattern, "i"),
+  explicitScrape: RAW_RULES.explicitScrapePatterns.map((p) => new RegExp(p, "i")),
+  concreteSiteExtraction: new RegExp(RAW_RULES.concreteSiteExtractionPattern, "i"),
+};
 
 export function classifyQueryTraps(query: string): PreflightResult["traps"] {
   const trimmed = query.trim();
@@ -128,74 +220,85 @@ export function classifyIntent(query: string): QueryIntent {
 }
 
 export function sharpenQuery(query: string): string {
-  return query
+  const traps = classifyQueryTraps(query);
+  const trapClasses = new Set(traps.map((t) => t.trapClass));
+
+  let out = query
     .trim()
     .replace(/^(?:can you\s+)?(?:please\s+)?(?:tell me\s+|explain\s+|what is the\s+|how do i\s+)/i, "")
     .replace(/\?+$/, "")
     .replace(/\s+/g, " ")
     .trim();
+
+  if (trapClasses.has("demographic-shopping")) {
+    out = out.replace(/\b\d{1,2}\s+(?:year|years)\s+old\b/gi, "").replace(/\s+/g, " ").trim();
+  }
+
+  if (trapClasses.has("numeric-trap")) {
+    const protectedTokens: string[] = [];
+    for (const re of INTEGRAL_NUMBER_PATTERNS) {
+      const globalRe = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+      out = out.replace(globalRe, (match) => {
+        const idx = protectedTokens.push(match) - 1;
+        return `__INT_TOK_${idx}__`;
+      });
+    }
+    out = out
+      .replace(/\btop\s+\d+\b/gi, "")
+      .replace(/\b\d+\s+best\b/gi, "best")
+      .replace(/\bbest\s+\d+\b/gi, "best")
+      .replace(/\b\d+\s+(?:year|years)\s+old\b/gi, "")
+      .replace(/\b(?:40|42|50|100)\b/g, "");
+    out = out.replace(/__INT_TOK_(\d+)__/g, (_m, idxStr: string) => protectedTokens[Number.parseInt(idxStr, 10)] ?? "");
+    out = out.replace(/\s+/g, " ").trim();
+  }
+
+  if (trapClasses.has("literal-tutorial")) {
+    const stripped = out.replace(/^(?:how to use|what is|tutorial for|explain)\s+/i, "").trim();
+    if (stripped) {
+      out = `${stripped} production gotchas best practices`;
+    }
+  }
+
+  return out;
 }
 
 export function recommendSkill(query: string): SkillName {
   const q = query.toLowerCase();
 
-  const hasUrl = /https?:\/\/\S+/i.test(q);
-  const explicitLocalTarget = /\b(in our codebase|in our repo|local file|local repo|our local|our scraper|our playwright)\b/.test(
-    q,
-  );
-  const externalWebSignals = /\b(search|web|docs|online|research|latest|pricing|paper|vendor|saas|providers|benchmarks)(?!\.(?:py|ts|tsx|js|jsx|go|rs|html|spec\.ts))\b/.test(
-    q,
-  );
-
-  const kbSignals =
-    /\b(knowledge\s+base|rag\s+(?:chunks?|corpus|pipeline|dataset|ingestion)|chunks\.jsonl|(?:offline\s+)?docs\s+mirror|mirror\s+(?:the\s+)?(?:\S+\s+){0,4}docs(?:\s+locally)?|fine-?tuning\s+(?:dataset|jsonl|corpus)|training-data\.jsonl|provenance\s+headers?|strip\s+boilerplate|manifest\.json|prd\s+with\s+non-goals|notion\s+(?:workspace\s+)?research|compile\s+.*corpus)\b/.test(
-      q,
-    ) ||
-    /\b(?:chunk|index)\s+\S+\s+for\s+(?:rag|vector\s+(?:search|db|database)|embeddings?)\b/.test(q) ||
-    /\bparse\s+(?:our\s+local\s+|local\s+file\s+)?\S+\.(?:pdf|docx|xlsx)\s+(?:into|to)\s+markdown\b/.test(q);
+  const hasUrl = RX.url.test(q);
+  const explicitLocalTarget = RX.explicitLocal.test(q);
+  const externalWebSignals = RX.externalWeb.test(q);
+  const kbSignals = RX.kbSignals.some((re) => re.test(q));
 
   if (explicitLocalTarget && !hasUrl && !externalWebSignals && !kbSignals) {
     return "none";
   }
 
-  const localFileEditSignals =
-    /\b[a-z0-9_.-]+\.(?:py|ts|tsx|js|jsx|go|rs|html|spec\.ts)\b/.test(q) &&
-    /\b(fix|broken|debug|refactor|edit|parse|lint|unit test|selector)\b/.test(q);
-  const localCodeInfraFixSignals =
-    /\b(?:refactor|debug|lint|unit test|fix(?:ing)?)\b.*\b(?:script|component|function|hook|middleware|query|module|handler|controller|service|alerts?|memory\s+leak|leak)\b/.test(
-      q,
-    );
+  const localFileEditSignals = RX.localFileEditFile.test(q) && RX.localFileEditVerb.test(q);
+  const localCodeInfraFixSignals = RX.localCodeInfraFix.test(q);
   const localSystemMonitoringSignals =
-    /\b(?:prometheus|grafana|cpu\s+usage|memory\s+usage|disk\s+usage|heap\s+dump|gc\s+pause)\b/.test(q) &&
-    !/\b(pricing|docs|changelog|8-k|10-k|website|webpage)\b/.test(q);
+    RX.localSystemMonitoring.test(q) && !RX.localSystemMonitoringAllowWeb.test(q);
 
   const localOnlySignals =
-    (/\b(sql query|optimize the sql|unit test|refactor this|fix this bug|read local file|in our codebase|typescript error)\b/.test(
-      q,
-    ) ||
+    (RX.localDirectPhrases.test(q) ||
       localFileEditSignals ||
       localCodeInfraFixSignals ||
       localSystemMonitoringSignals) &&
     !hasUrl &&
     !kbSignals &&
-    !/\b(search|web|docs|online|compare|research|latest|pricing|paper)(?!\.(?:py|ts|tsx|js|jsx|go|rs|html|spec\.ts))\b/.test(
-      q,
-    );
+    !RX.localOverrideExternal.test(q);
   if (localOnlySignals) {
     return "none";
   }
 
   const socialDevListening =
-    /\b(monitor(?:ing)?|track(?:ing)?)\s+(?:developer\s+conversations|community\s+sentiment)\b/.test(q) ||
-    (/\b(monitor(?:ing)?|track(?:ing)?)\b/.test(q) &&
-      /\b(reddit|hacker\s+news|\bhn\b|discord|stack\s+overflow)\b/.test(q) &&
-      !/\b(baseline|snapshot|sha-256|max_age_hours|cadence|diff\s+against|alert\s+me)\b/.test(q));
+    RX.socialDevListeningDirect.test(q) ||
+    (RX.socialDevListeningVerb.test(q) &&
+      RX.socialDevListeningPlatform.test(q) &&
+      !RX.socialDevListeningMonitorExclude.test(q));
 
-  const monitorSignals =
-    !socialDevListening &&
-    /\b(monitor(?:ing)?|keep\s+an\s+eye\s+on\s+\S+|alert\s+me\s+(?:when|if)\b|(?:set\s+up|create|schedule)\s+(?:a\s+)?(?:daily|weekly|hourly|recurring)\s+(?:web\s+)?(?:check|watch|monitor)|(?:track|watch|check)\s+(?:[\w'’.-]+\s+){0,5}(?:changes|updates|releases|changelog|pricing|docs|filings?|8-k|10-k)|watch(?:ing)?\s+(?:https?:\/\/\S+|(?:[a-z0-9'’.-]+\s+){0,5}(?:for\s+changes|for\s+updates|for\s+new\s+|pricing|docs|changelog|filings?|8-k))|track\s+changes|recurring\s+(?:web\s+)?check|diff\s+against|saved\s+baseline|snapshot\.json|max_age_hours|include-completions|cadence\s+(?:daily|weekly|hourly)|sha-256\s+(?:diff|baseline))\b/.test(
-      q,
-    );
+  const monitorSignals = !socialDevListening && RX.monitorSignals.test(q);
   if (monitorSignals) {
     return "web-monitor";
   }
@@ -204,67 +307,30 @@ export function recommendSkill(query: string): SkillName {
     return "web-knowledge-builder";
   }
 
-  const scholarSignals =
-    /\b(systematic\s+(?:literature\s+)?review|scoping\s+review|literature\s+review|prisma|pico\b|meta-analysis|research\s+packet|references\.bib|bibtex|claim-source-map|evidence-matrix|retraction|retracted|pubmed|pmc\b|europe\s+pmc|semantic\s+scholar|openalex|crossref|policy\s+corpus|corpus\s+cutoff|ii-commons|delegate-52|academic-prose|60\s+verified\s+references|peer-reviewed\s+(?:clinical\s+trials?|studies|papers|literature)|clinical\s+trials?\s+(?:on|for|of)|(?:synthesize|survey)\s+(?:recent\s+)?(?:arxiv|pubmed|peer-reviewed|clinical|scientific)\s+(?:papers|studies|literature|trials))\b/.test(
-      q,
-    );
-  if (scholarSignals) {
+  if (RX.scholarSignals.test(q)) {
     return "web-scholar-research";
   }
 
-  const marketIntelSignals =
-    /\b(battlecard|kill\s+criteria|competitor\s+(?:dossier|profile|profiling|landscape|analysis|matrix)|competitive\s+(?:intel|intelligence|landscape|dossier|positioning|matrix)|positioning\s+brief|voice\s+of\s+customer|\bvoc\b|jtbd|jobs\s+to\s+be\s+done|review\s+mining|(?:g2|capterra|trustpilot)\s+reviews?|customer\s+pain\s+points|tam\/sam\/som|tam\s+sam\s+som|market\s+sizing|\bsize\s+the\s+(?:tam|sam|market)\b|sec\s+(?:edgar|filings?)|sec\.gov|10-k\b|10-q\b|8-k\b|equity\s+memo|stock\s+research|xvary|prediction[- ]market\s+oracle|oracle\s+signal)\b/.test(
-      q,
-    );
-  if (marketIntelSignals) {
+  if (RX.marketIntelSignals.test(q)) {
     return "web-market-intel";
   }
 
-  const entityProspectSignals =
-    /\b(enrich\s+(?:[\w.-]+\s+){0,2}(?:[\w-]+\.csv|csv|crm|list|accounts?|companies|prospects?|leads?|rows?)|crm\s+(?:record|enrichment|dossier)|2-id(?:entifier)?|disambiguate|deduplicate\s+by\s+(?:canonical\s+)?(?:domain|host|profile)|prospecting|prospect\s+list|lead\s+list|qualified\s+leads|icp-fit|outbound\s+list|design\s+partners|first\s+customers|demand-signal|(?:find|list)\s+(?:all|every|\d+)\s+(?:[a-z0-9-]+\s+){0,5}(?:startups|companies|agencies|firms|founders|vendors|organizations|clinics|businesses)|oss-hunter|good[- ]first[- ]issues?|help[- ]wanted\s+issues?|contribution\s+dossier|gdpr\/can-spam)\b/.test(
-      q,
-    );
-  if (entityProspectSignals) {
+  if (RX.entityProspectSignals.test(q)) {
     return "web-entity-prospect";
   }
 
-  const socialPlatformsMentioned = (
-    q.match(/\b(?:reddit|hacker\s+news|hn|twitter|youtube|bluesky|github\s+discussions?)\b|x\/twitter|\bx\b/g) ?? []
-  ).length;
-
+  const socialPlatformsMentioned = (q.match(RX.socialPlatformG) ?? []).length;
   const socialPulseSignals =
     socialDevListening ||
-    /\b(last[- ]30[- ]days|last30days|social\s+pulse|developer\s+listening|community\s+sentiment|what\s+(?:people|developers|devs|users)\s+are\s+saying\s+(?:across|on)\s+(?:reddit|hn|hacker\s+news|x|twitter|youtube)|across\s+(?:reddit|hn|hacker\s+news|x|twitter|youtube).*(?:reddit|hn|hacker\s+news|x|twitter|youtube)|(?:vibe|buzz|sentiment|reactions?)\s+(?:on|across|from|around)\s+(?:reddit|hacker\s+news|\bhn\b|x\/twitter|twitter)|youtube\s+transcript|summarize\s+(?:this\s+)?youtube|polymarket\s+(?:odds|sentiment)|adhx)\b/.test(
-      q,
-    ) ||
-    (socialPlatformsMentioned >= 2 &&
-      /\b(think|say|saying|sentiment|buzz|reactions?|discussions?|vibe|opinions?)\b/.test(q)) ||
-    /https?:\/\/(?:www\.|mobile\.)?(?:x\.com|twitter\.com|adhx\.com)\/[a-z0-9_]+\/status\/\d+/i.test(q) ||
-    /https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)\S+/i.test(q);
+    RX.socialPulse.some((re) => re.test(q)) ||
+    (socialPlatformsMentioned >= 2 && RX.socialSentimentVerbs.test(q));
   if (socialPulseSignals) {
     return "web-social-pulse";
   }
 
-  const deepSignals =
-    /\b(compare|comparison|versus|\bvs\b|difference between|pros and cons|strengths and weaknesses|trade-?offs|deep research|investigate|due diligence|multi-source|contradictions|conflicting|policy memo|literature|market analysis|evaluate .* options|pricing models across|evidence-backed memo)\b/.test(
-      q,
-    );
-
-  const explicitScrapeTask =
-    /\b(scrape|scraping|crawl|crawling|paginat(?:e|ed|ing|ion)|infinite scroll|load more|sitemap|map (?:the |all )?urls|json-ld|har-to-api|headless browser|cdp|browser automation)\b/.test(
-      q,
-    ) ||
-    /\b(?:extract|pull|grab|collect|fetch|get|list|download)\s+(?:all|every|the)?\s*(?:\d+\s+)?(?:html\s+)?(?:table|rows|products|listings|jobs|job postings|events|faqs|items|records|catalog|pricing tiers|pricing plans|contacts|structured data)\b/.test(
-      q,
-    ) ||
-    /\b(?:(?:export|save|output|convert)\s+(?:to|as)|into)\s+(?:a\s+)?(?:csv|json|spreadsheet|markdown table)\b|\bas\s+a\s+(?:csv|json|spreadsheet|markdown table)\b/.test(
-      q,
-    );
-
-  const concreteSiteExtraction =
-    /\b(?:scrape\s+(?:all|the|this|prices|products|listings|jobs|tables?)|crawl\s+|(?:extract|pull|grab|collect)\s+(?:all|every|the)\s+(?:\d+\s+)?(?:html\s+)?(?:table|rows|products|listings|jobs|job postings|events|faqs|pricing tiers|pricing plans)|(?:export|save|output)\s+(?:to|as)\s+(?:csv|json|spreadsheet))\b/.test(
-      q,
-    );
+  const deepSignals = RX.deepSignals.test(q);
+  const explicitScrapeTask = RX.explicitScrape.some((re) => re.test(q));
+  const concreteSiteExtraction = RX.concreteSiteExtraction.test(q);
 
   if (deepSignals && !concreteSiteExtraction) {
     return "web-deep-research";

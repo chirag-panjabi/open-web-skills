@@ -2,7 +2,7 @@
 
 ## 1. Client Positioning Brief First (Before Scoping Competitors)
 
-A competitive matrix built without the user's strategic lens is noise. Establish the **Positioning Brief** from prompt or workspace context first (ask ONE clarifying question only if target buyer/product/tension are completely missing):
+A competitive matrix built without the user's strategic lens is noise. Check for existing product-marketing context first (`.agents/product-marketing.md`, `.claude/product-marketing.md`, or `product-marketing-context.md` if present), then establish the **Positioning Brief** (ask ONE clarifying question only if target buyer/product/tension are completely missing):
 
 - **Offer & Target Buyer (ICP):** What the user sells and who buys it.
 - **Differentiator / Moat:** The positioning claim the report is testing.
@@ -27,6 +27,8 @@ Never overwrite prior competitive snapshots; isolate raw captures by competitor 
 ```
 
 - Probe Tier-0 endpoints first (`/llms.txt`, `/sitemap.xml`, JSON-LD `Product`/`Offer`, pricing JSON) before browser rendering.
+- When extracting competitor reviews (`G2`, `Capterra`, `TrustRadius`, `Product Hunt`), capture **overall rating**, **review count**, **common praise themes**, **common complaint themes**, and **3–5 verbatim quotes** under `reviews/<source>.md`.
+- If Tier-2 SEO tools (e.g., DataForSEO) are configured, save raw JSON (`backlinks-summary.json`, `ranked-keywords.json`, `domain-rank-overview.json`) under `raw/<competitor-slug>/<YYYY-MM-DD>/seo/` before summarizing domain authority, referring domains, or organic traffic.
 - Always record retrieval date and page update date; flag stale pages (e.g., `"Pricing page copyright 2023"`).
 - **Gated / "Contact Sales" Pricing:** Never guess hidden enterprise prices—explicitly record `"Contact Sales (unverified)"` or `"Gated behind demo"`.
 

@@ -11,13 +11,15 @@
       "name": "edgar-submissions-cik-query",
       "pathPattern": "^/edgar/browse/.*[?&]CIK=(\\d{1,10})",
       "urlTemplate": "https://data.sec.gov/submissions/CIK{1|pad10}.json",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     },
     {
       "name": "edgar-companyfacts-archive",
       "pathPattern": "^/Archives/edgar/data/(\\d{1,10})(?:/.*)?$",
       "urlTemplate": "https://data.sec.gov/submissions/CIK{1|pad10}.json",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     }
   ],
   "selectors": {

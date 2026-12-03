@@ -17,7 +17,8 @@ For manuscript-grade or systematic literature runs (`json-packet` or `exhaustive
 | `coverage.json` | Target vs. retrieved verified counts, study-type mix, date distribution, `source_status`, and limitations |
 | `search-ledger.json` | Exact database queries, filters, timestamps, raw counts, and `cutoff` dates |
 
-- **Verified Reference Rule:** Only sources with successfully retrieved abstract/full-text excerpts (excluding retractions) count as `verified_references`; unverified search snippets remain in audit logs only and cannot support factual claims.
+- **Verified Reference Rule:** Only sources with successfully retrieved abstract/full-text excerpts (excluding retractions) count as `verified_references`; unverified search snippets remain in audit logs only and cannot support factual claims. Validate the 10-file bundle with `web-kit packet-validate .research/<run-id>/packet/` when the optional engine is available.
+- **9-Dimension Scholarly Evaluation Rubric (When Reviewing Papers/Drafts):** Score applicable dimensions 1–5 (`N/A` if out of scope): *Problem & Question*, *Literature & Context*, *Methodology*, *Data & Evidence*, *Analysis*, *Results & Interpretation*, *Limitations & Threats to Validity*, *Writing & Structure*, and *Citations* (never substituting scores for concrete revision edits).
 
 ---
 

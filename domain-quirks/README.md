@@ -17,7 +17,7 @@ Each JSON file under `domains/` conforms to [`registry.schema.json`](registry.sc
 | `tier` | Minimum capability tier (`0` for keyless public endpoints) |
 | `prefer` | Ordered strategy preference (`api`, `llms-txt`, `md-mirror`, `rss`, `json-ld`, `selector`, `cli`) |
 | `llmsTxt` | Canonical `https://.../llms.txt` URL if the site publishes one, else `null` |
-| `endpoints` | Array of `{ name, pathPattern, urlTemplate, format }` regex-to-API rules |
+| `endpoints` | Array of `{ name, pathPattern, urlTemplate, format, scope }` regex-to-API rules (`scope`: `"resource"` for page-specific Tier-0 replacements, `"site-index"` for site-wide discovery indexes like `llms.txt`) |
 | `selectors` | `{ include, exclude }` CSS selector hints for clean prose extraction |
 | `headers` | Optional non-secret public request headers (e.g., descriptive `User-Agent` or `Accept`) |
 | `notes` | Practical guidance for rate limits, query quirks, or fallback order |

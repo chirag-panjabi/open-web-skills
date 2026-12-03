@@ -57,9 +57,15 @@ Works at **Tier 0** with zero paid API keys:
 
 ---
 
-## 4. Diff Labels, Failure-Preserving Snapshots & Completion Audit
+## 4. Diff Labels, 4-Tier Severity, Failure-Preserving Snapshots & Completion Audit
 
 - **Per-Target Diff Labels:** Classify every checked target on re-run as `same`, `new`, `changed`, `removed`, or `error` (paired with 11-state `source_status`).
+- **4-Tier Change Severity:**
+  - **`Critical`:** Tracked page `removed` (HTTP 404/410), `auth-failed`/`payment-required` block, or numeric watched field (e.g., price) shifted `>=25%` or vanished.
+  - **`High`:** Watched structured JSON field changed (`fieldDiffs`), `new` discovery on a watched search/crawl, or transient fetch `error`.
+  - **`Medium`:** Normalized body prose/hash changed without watched-field diffs.
+  - **`Low`:** `same` (no change) or initial baseline capture.
 - **Transient Missing-URL Rule (Search Mode):** If a URL from the previous search snapshot is absent or failed live fetch on a single check, do **not** treat its absence as a removal alert—record `partial`/`unreachable`.
 - **Never Overwrite `snapshot.json` on Failure:** If a check returns `rate-limited` (HTTP `429`), refused/blocked (`434` / `auth-failed`), `timeout`, `unreachable`, or `schema-drift`, **leave `snapshot.json` untouched**, log the failure to `history.jsonl`, and report the exact `source_status`.
-- **Empty Events != Proof of "No Change":** Verify actual completion status (`--include-completions` / run log) so silent `error` or `timeout` checks are never misreported as `"same / no changes"`.
+- **Empty Events != Proof of "No Change":** Verify actual completion status (`--include-completions` / run log / `web-kit monitor audit`) so silent `error` or `timeout` checks are never misreported as `"same / no changes"`.
+- **CLI Modes (Optional Engine):** Run `web-kit monitor check <slug> [url...] --mode extract|page|url-batch|site-crawl|search` (`--query` / `--goal` for search watches; `--yes` required for `site-crawl >20` pages).

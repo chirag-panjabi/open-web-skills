@@ -11,13 +11,15 @@
       "name": "llms-index",
       "pathPattern": "^/.*$",
       "urlTemplate": "https://modelcontextprotocol.io/llms.txt",
-      "format": "text"
+      "format": "text",
+      "scope": "site-index"
     },
     {
       "name": "llms-full",
       "pathPattern": "^/.*$",
       "urlTemplate": "https://modelcontextprotocol.io/llms-full.txt",
-      "format": "text"
+      "format": "text",
+      "scope": "site-index"
     }
   ],
   "selectors": {

@@ -58,7 +58,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "pathPattern", "urlTemplate", "format"],
+        "required": ["name", "pathPattern", "urlTemplate", "format", "scope"],
         "properties": {
           "name": { "type": "string", "minLength": 1 },
           "pathPattern": { "type": "string", "minLength": 1 },
@@ -66,6 +66,10 @@
           "format": {
             "type": "string",
             "enum": ["json", "markdown", "xml", "text", "rss", "atom", "html"]
+          },
+          "scope": {
+            "type": "string",
+            "enum": ["resource", "site-index"]
           }
         }
       }

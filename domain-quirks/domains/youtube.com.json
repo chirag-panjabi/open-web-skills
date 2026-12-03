@@ -11,13 +11,15 @@
       "name": "oembed-metadata",
       "pathPattern": "^/(?:watch\\?v=|shorts/)([A-Za-z0-9_-]{6,20})",
       "urlTemplate": "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={1}&format=json",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     },
     {
       "name": "youtu-be-oembed",
       "pathPattern": "^/([A-Za-z0-9_-]{11})/?$",
       "urlTemplate": "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={1}&format=json",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     }
   ],
   "selectors": {

@@ -13,13 +13,13 @@
 Use Tier-0 official filings before secondary finance blogs:
 
 - **SEC EDGAR Submissions & CompanyFacts (`data.sec.gov`):**
-  - Fetch `https://data.sec.gov/submissions/CIK{10-digit-cik}.json` and XBRL CompanyFacts (`api/xbrl/companyfacts/CIK{cik}.json`) with a descriptive `User-Agent` header (per SEC fair-access policy) and polite pacing.
+  - Resolve ticker to 10-digit CIK first via `https://www.sec.gov/files/company_tickers.json` (or `web-kit sec-cik <TICKER>`), then fetch `https://data.sec.gov/submissions/CIK{10-digit-cik}.json` and XBRL CompanyFacts (`api/xbrl/companyfacts/CIK{cik}.json`) with a descriptive `User-Agent` header (per SEC fair-access policy) and polite pacing.
   - Normalize tickers to uppercase; cite **exact filing form and filing/period date** (e.g., `10-K FY2025 filed 2026-02-18`, `10-Q Q2 2026`, `8-K`) for every hard financial metric.
 - **4-Pillar Equity Memo Structure:**
-  1. **Verdict** (`Constructive` / `Neutral` / `Cautious`) with confidence and key assumptions.
+  1. **Verdict** (`Constructive` / `Neutral` / `Cautious`) with `Conviction Rationale` (3–5 bullets), confidence, and key assumptions.
   2. **4-Pillar Scorecard (Unblended):** Assess **Momentum**, **Stability**, **Financial Health**, and **Upside** separately—do not collapse into an opaque composite score.
   3. **Financial Snapshot:** Revenue, margin proxy, free cash flow, cash vs. debt/leverage, and dilution—each tied to filing form + date.
-  4. **Thesis Pillars, Top Risks & Kill Criteria:** Concrete financial or operational thresholds that invalidate the thesis (e.g., gross margin dropping below X% or net dollar retention <100%).
+  4. **Thesis Pillars (3–5), Top Risks (3) & Kill Criteria:** Concrete financial or operational thresholds that invalidate the thesis (e.g., gross margin dropping below X% or net dollar retention <100%).
   5. **Next Checks:** Specific upcoming earnings, filings, or catalysts to verify over the next 1–2 quarters.
 - **Side-by-Side Ticker Comparison (`A vs B`):** Compare both tickers across the 4 unblended pillars (`Momentum`, `Stability`, `Financial Health`, `Upside`), highlight where each is stronger, and state explicit conditions that would flip the ranking.
 - **Mandatory Non-Advice Boundary:** Explicitly state that all equity and market outputs are **informational research support, not investment or financial advice**. Never fabricate non-public data or extrapolate missing quarters.

@@ -57,6 +57,7 @@ QUIRK_REQUIRED_FIELDS = (
     "compliance",
 )
 QUIRK_ALLOWED_FORMATS = {"json", "markdown", "xml", "text", "rss", "atom", "html"}
+QUIRK_ALLOWED_SCOPES = {"resource", "site-index"}
 QUIRK_ALLOWED_PREFER = {"llms-txt", "api", "rss", "md-mirror", "json-ld", "selector", "cli"}
 QUIRK_BANNED_HEADERS = {
     "authorization",
@@ -302,7 +303,7 @@ def check_domain_quirks(quirks_dir: Path, errors: list[str]) -> None:
             errors.append(f"{recipe_path}: llmsTxt must be null or an http(s) URL")
         endpoints = data.get("endpoints")
         if isinstance(endpoints, list):
-            allowed_ep_keys = {"name", "pathPattern", "urlTemplate", "format"}
+            allowed_ep_keys = {"name", "pathPattern", "urlTemplate", "format", "scope"}
             for idx, ep in enumerate(endpoints):
                 if not isinstance(ep, dict):
                     errors.append(f"{recipe_path}: endpoint[{idx}] must be an object")
@@ -310,7 +311,7 @@ def check_domain_quirks(quirks_dir: Path, errors: list[str]) -> None:
                 extra_ep = sorted(set(ep.keys()) - allowed_ep_keys)
                 if extra_ep:
                     errors.append(f"{recipe_path}: endpoint[{idx}] unexpected fields {extra_ep}")
-                for req in ("name", "pathPattern", "urlTemplate", "format"):
+                for req in ("name", "pathPattern", "urlTemplate", "format", "scope"):
                     if not ep.get(req):
                         errors.append(f"{recipe_path}: endpoint[{idx}] missing '{req}'")
                 tmpl = ep.get("urlTemplate", "")
@@ -319,6 +320,9 @@ def check_domain_quirks(quirks_dir: Path, errors: list[str]) -> None:
                 fmt = ep.get("format")
                 if fmt not in QUIRK_ALLOWED_FORMATS:
                     errors.append(f"{recipe_path}: endpoint[{idx}] invalid format '{fmt}'")
+                scope = ep.get("scope")
+                if scope not in QUIRK_ALLOWED_SCOPES:
+                    errors.append(f"{recipe_path}: endpoint[{idx}] invalid scope '{scope}'")
         else:
             errors.append(f"{recipe_path}: endpoints must be an array")
         selectors = data.get("selectors")
@@ -451,10 +455,10 @@ def run_build(root: Path, check_only: bool = False, max_root_lines: int = MAX_RO
     if quirks_dir.is_dir():
         check_domain_quirks(quirks_dir, errors)
 
-    workflows_dir = root / ".github" / "workflows"
-    if workflows_dir.is_dir():
-        for wf in sorted(workflows_dir.glob("*.yml")) + sorted(workflows_dir.glob("*.yaml")):
-            check_banned_patterns(wf, check_shell_amp=False, check_hardcoded_paths=True, errors=errors)
+    for dir_path in (root / ".github" / "workflows", root / "examples"):
+        if dir_path.is_dir():
+            for wf in sorted(dir_path.glob("*.yml")) + sorted(dir_path.glob("*.yaml")):
+                check_banned_patterns(wf, check_shell_amp=False, check_hardcoded_paths=True, errors=errors)
 
     return len(errors) == 0, errors
 

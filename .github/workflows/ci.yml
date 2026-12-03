@@ -29,6 +29,9 @@ jobs:
       - name: Python unit tests
         run: python3 -m unittest scripts/test_build.py evals/test_evals.py -v
 
+      - name: TypeScript typecheck (engine)
+        run: npx --yes -p typescript@5.8.3 tsc -p engine/tsconfig.json --noEmit
+
       - name: Engine unit tests (Node)
         run: node --experimental-strip-types --test engine/test/engine.test.ts
 

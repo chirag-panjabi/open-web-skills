@@ -11,13 +11,15 @@
       "name": "gamma-events-by-slug",
       "pathPattern": "^/event/([^/?#]+)(?:/[^?#]*)?$",
       "urlTemplate": "https://gamma-api.polymarket.com/events?slug={1|encode}",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     },
     {
       "name": "gamma-markets-list",
       "pathPattern": "^/markets/?$",
       "urlTemplate": "https://gamma-api.polymarket.com/markets?active=true&closed=false&limit=20",
-      "format": "json"
+      "format": "json",
+      "scope": "resource"
     }
   ],
   "selectors": {

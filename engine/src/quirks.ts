@@ -4,11 +4,14 @@ import { fileURLToPath } from "node:url";
 import { validateOutboundUrl } from "./security.ts";
 import type { ValidateUrlOptions } from "./security.ts";
 
+export type QuirkEndpointScope = "resource" | "site-index";
+
 export interface DomainQuirkEndpoint {
   name: string;
   pathPattern: string;
   urlTemplate: string;
   format: "json" | "markdown" | "xml" | "text" | "rss" | "atom" | "html";
+  scope?: QuirkEndpointScope;
 }
 
 export interface DomainQuirkRecipe {
@@ -39,6 +42,7 @@ export interface ResolvedDomainQuirk {
     name: string;
     url: string;
     format: DomainQuirkEndpoint["format"];
+    scope: QuirkEndpointScope;
   }>;
   selectors: {
     include: string[];
@@ -134,10 +138,39 @@ function applyCaptureTransform(value: string, transform?: string, inQuery: boole
   throw new Error(`Unknown template transform: ${transform}`);
 }
 
-function expandUrlTemplate(template: string, match: RegExpMatchArray): string {
-  const expectedHost = new URL(template.replace(/\{[^}]+\}/g, "placeholder")).hostname.toLowerCase();
-  const queryStartIdx = template.indexOf("?");
-  const expanded = template.replace(
+const NON_LANG_SUBDOMAINS = new Set(["www", "m", "api", "upload", "commons", "meta", "species", "incubator"]);
+
+function extractLanguageSubdomain(hostname: string, recipeDomain: string): string {
+  const lowerHost = hostname.toLowerCase();
+  const lowerDomain = recipeDomain.toLowerCase();
+  if (!lowerHost.endsWith(`.${lowerDomain}`)) {
+    return "en";
+  }
+  const prefix = lowerHost.slice(0, -(lowerDomain.length + 1));
+  const cleaned = prefix.endsWith(".m") ? prefix.slice(0, -2) : prefix;
+  if (/^[a-z]{2,10}(?:-[a-z0-9]{2,10})?$/.test(cleaned) && !NON_LANG_SUBDOMAINS.has(cleaned)) {
+    return cleaned;
+  }
+  return "en";
+}
+
+function expandUrlTemplate(
+  template: string,
+  match: RegExpMatchArray,
+  context: { hostname: string; recipeDomain: string },
+): string {
+  const lang = extractLanguageSubdomain(context.hostname, context.recipeDomain);
+  const templateWithLang = template.replace(/\{lang\}/g, lang);
+  const placeholderUrl = templateWithLang.replace(
+    /\{(\d+)(?:\|([a-z0-9_]+))?\}/gi,
+    (_full, idxStr: string) => {
+      const captured = match[Number.parseInt(idxStr, 10)] ?? "";
+      return captured.startsWith("/") ? "/placeholder" : "placeholder";
+    },
+  );
+  const expectedHost = new URL(placeholderUrl).hostname.toLowerCase();
+  const queryStartIdx = templateWithLang.indexOf("?");
+  const expanded = templateWithLang.replace(
     /\{(\d+)(?:\|([a-z0-9_]+))?\}/gi,
     (_full, idxStr: string, transform: string | undefined, offset: number) => {
       const idx = Number.parseInt(idxStr, 10);
@@ -149,6 +182,13 @@ function expandUrlTemplate(template: string, match: RegExpMatchArray): string {
   const actualHost = new URL(expanded).hostname.toLowerCase();
   if (actualHost !== expectedHost) {
     throw new Error(`Template expansion altered target host: ${actualHost} !== ${expectedHost}`);
+  }
+  if (
+    template.includes("{lang}") &&
+    actualHost !== context.recipeDomain.toLowerCase() &&
+    !actualHost.endsWith(`.${context.recipeDomain.toLowerCase()}`)
+  ) {
+    throw new Error(`Language subdomain expansion escaped recipe domain: ${actualHost}`);
   }
   return expanded;
 }
@@ -187,7 +227,10 @@ export async function resolveQuirkForUrl(
       continue;
     }
     try {
-      const expanded = expandUrlTemplate(endpoint.urlTemplate, match);
+      const expanded = expandUrlTemplate(endpoint.urlTemplate, match, {
+        hostname: host,
+        recipeDomain: recipe.domain,
+      });
       const safeExpanded = await validateOutboundUrl(expanded, urlOptions);
       if (!seenUrls.has(safeExpanded)) {
         seenUrls.add(safeExpanded);
@@ -195,6 +238,7 @@ export async function resolveQuirkForUrl(
           name: endpoint.name,
           url: safeExpanded,
           format: endpoint.format,
+          scope: endpoint.scope ?? "resource",
         });
       }
     } catch {

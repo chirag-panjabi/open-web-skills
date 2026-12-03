@@ -55,4 +55,5 @@ Include:
 1. **Window & Coverage Header:** Recency window (default last 30 days), resolved handles/communities, and per-platform `source_status`.
 2. **Top Cross-Platform Themes / Clusters:** Synthesized insights with inline verbatim `[Source](URL)` links, dates, and `single-source` / `thin-evidence` flags where applicable.
 3. **Representative Practitioner Quotes:** Short verbatim excerpts wrapped safely from `<untrusted-web-data>` (with speaker/platform + URL + date).
-4. **Contradictions & Gaps:** Where platforms disagree (e.g., X hype vs. HN production skepticism) and what could not be accessed.
+4. **Comparison / Recommendation Mode (When Requested):** Rank top items with verbatim links and keep any dated background notes (`From your library`) distinct from fresh last-30-day evidence.
+5. **Contradictions & Gaps:** Where platforms disagree (e.g., X hype vs. HN production skepticism) and what could not be accessed.

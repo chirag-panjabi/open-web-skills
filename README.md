@@ -99,11 +99,13 @@ open-web-skills/
 │   ├── README.md
 │   ├── registry.schema.json
 │   └── domains/                    # 15 curated Tier-0 domain recipes
-├── .github/workflows/ci.yml        # Pinned CI workflow (build, unit tests, Node engine, evals)
-└── engine/                         # Optional zero-dep TypeScript/Node.js CLI (Node >= 22.6)
-    ├── bin/web-doctor.mjs          # Live CLI/env capability probe (4-state audit, --live)
-    ├── bin/web-kit.mjs             # Preflight, routing/hedging, circuit breakers, fetch, monitor, quirks
-    └── src/                        # cli, doctor, fetcher, monitor, preflight, quirks, router, security, state-store
+├── .github/workflows/ci.yml        # Pinned CI workflow (build, unit tests, tsc, Node engine, evals)
+├── examples/monitor-template.yml   # Starter GitHub Actions living web-monitor workflow
+└── engine/                         # Optional zero-dep TypeScript/Node.js CLI & MCP (Node >= 22.6)
+    ├── bin/web-doctor.mjs          # Live CLI/env capability probe (4-state audit, --live, --postmortem)
+    ├── bin/web-kit.mjs             # Preflight, routing/hedging, fetch, monitor, audit-writer, pipelines
+    ├── bin/web-mcp.mjs             # Optional zero-dep stdio MCP server entrypoint
+    └── src/                        # cli, doctor, fetcher, html, mcp, monitor, pipelines, preflight, quirks, router, security, state-store, writer-audit
 ```
 
 ---
@@ -112,13 +114,14 @@ open-web-skills/
 
 All 9 skills under `skills/` are **100% standalone** and require **zero** external runtime or API keys. If Node.js 22.6+ is available, you can optionally use:
 
-1. **`domain-quirks/` (Opt-In Tier-0 Recipe Registry):** Maps 15 high-traffic domains (`github.com`, `arxiv.org`, `huggingface.co`, `wikipedia.org`, `npmjs.com`, `pypi.org`, `sec.gov`, `pubmed.ncbi.nlm.nih.gov`, `news.ycombinator.com`, `reddit.com`, `polymarket.com`, `x.com`, `youtube.com`, `modelcontextprotocol.io`, `nextjs.org`) to official JSON APIs, `llms.txt`, `.md` mirrors, and clean content selectors—with `--no-quirks` opt-out and full SSRF validation on every expanded URL.
-2. **`web-doctor` (`engine/bin/web-doctor.mjs`):** Audits Tier-0 binaries (`node`, `python3`, `gh`, `defuddle`, `yt-dlp`, `agent-browser`) and Tier-1/2 env vars into 4 states (`WORKING`, `TURNED ON - UNVERIFIED`, `NOT WORKING`, `COULD BE ON`) without leaking secret values. Pass `--live` to probe keyless Tier-0 APIs and open circuit breakers.
+1. **`domain-quirks/` (Opt-In Tier-0 Recipe Registry):** Maps 15 high-traffic domains (`github.com`, `arxiv.org`, `huggingface.co`, `wikipedia.org`, `npmjs.com`, `pypi.org`, `sec.gov`, `pubmed.ncbi.nlm.nih.gov`, `news.ycombinator.com`, `reddit.com`, `polymarket.com`, `x.com`, `youtube.com`, `modelcontextprotocol.io`, `nextjs.org`) to official JSON APIs, `llms.txt`, `.md` mirrors, and clean content selectors (with `scope`: `resource` vs. `site-index`, `--no-quirks` opt-out, and full SSRF validation on every expanded URL).
+2. **`web-doctor` (`engine/bin/web-doctor.mjs`):** Audits Tier-0 binaries (`node`, `python3`, `gh`, `defuddle`, `yt-dlp`, `agent-browser`) and Tier-1/2 env vars into 4 states (`WORKING`, `TURNED ON - UNVERIFIED`, `NOT WORKING`, `COULD BE ON`) without leaking secret values. Pass `--live` to probe keyless Tier-0 APIs + configured Tier-1 keys, or `--postmortem` to summarize persisted run telemetry and circuit breakers.
 3. **`web-kit` (`engine/bin/web-kit.mjs`):**
-   - `preflight` & `explain-routing` — 5-class query-trap preflight, 8-intent classification, skill recommendation, and transparent Tier-0/Tier-1 provider ranking.
-   - `search` — 2.5s hedged multi-provider search with `0700`/`0600` circuit breakers, domain-diversity cap (`<= 2` per domain), spam-mirror filtering, SHA-256 response cache, and optional `<untrusted-web-data>` wrapping.
-   - `fetch` & `validate-url` — SSRF-enforced HTTP fetching with DNS lookup validation, manual redirect re-validation, cross-origin auth-header stripping, `maxBytes` caps, SPA shell detection, and JSON-LD extraction.
-   - `monitor check` & `monitor audit` — Local `.research/monitors/<slug>/` SHA-256 + per-field JSON baseline diffing that **never overwrites `snapshot.json` on failure**.
+   - `preflight` & `explain-routing` — 5-class query-trap preflight + trap-aware query sharpening, 8-intent classification, skill recommendation, and transparent Tier-0/Tier-1 provider ranking.
+   - `search` — 2.5s hedged multi-provider search (and `--mode research` multi-provider RRF fusion + top-URL extraction), `--spans` passage slicing, `--freshness`, `--include-domains` / `--exclude-domains`, `0700`/`0600` circuit breakers, domain-diversity cap (`<= 2` per domain), spam-mirror filtering, SHA-256 response cache, and `<untrusted-web-data>` wrapping.
+   - `fetch` & `validate-url` — SSRF-enforced HTTP fetching with `resource`-scoped Tier-0 endpoint routing, `quirk.selectors` + Markdown-preserving extraction (or safe `defuddle` fallback), DNS lookup validation, manual redirect re-validation, cross-origin auth-header stripping, `maxBytes` caps, SPA shell detection, and JSON-LD extraction.
+   - `monitor check` & `monitor audit` — Local `.research/monitors/<slug>/` SHA-256 + per-field JSON baseline diffing across `extract`/`page`/`url-batch`/`site-crawl`/`search` modes with 4-tier severity (`Critical`/`High`/`Medium`/`Low`) that **never overwrites `snapshot.json` on failure** (starter workflow: [examples/monitor-template.yml](examples/monitor-template.yml)).
+   - `audit-writer`, `sec-cik`, `packet-validate`, `scholar-dedup`, `csv-enrich`, `chunk-corpus`, `mcp` — Zero-dep workflow primitives for Non-Searching Writer checks, SEC ticker→CIK lookup, 10-file scholarly packet validation/BibTeX dedup, formula-safe CSV enrichment, heading-aware RAG `chunks.jsonl` generation, and stdio MCP hosting.
    - `probe-tier0` & `quirks` — Machine-readable Tier-0 endpoint planner integrated with `domain-quirks/`.
 
 ---
